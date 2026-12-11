@@ -41,3 +41,75 @@
     .toast { min-width: 0; }
     #stream-overlay { bottom: max(16px, env(safe-area-inset-bottom)); }
 }
+
+/* 手机 App 外壳，桌面端不显示移动导航组件。 */
+.mobile-tabbar, .mobile-writing-bar, .mobile-inspiration { display: none; }
+@media (max-width: 767px) {
+    body { background: #faf8f5; -webkit-tap-highlight-color: transparent; }
+    button { touch-action: manipulation; }
+    .mobile-toolbar { height: calc(68px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0; background: #faf8f5; border: 0; }
+    .mobile-toolbar .mobile-icon-button { width: 40px; height: 40px; padding: 0; border-radius: 14px; color: #52525b; background: #fff; box-shadow: 0 2px 10px #3a291008; }
+    .mobile-brand { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 750; color: #292524; }
+    .mobile-brand small { display: block; margin-top: 2px; font-size: 9px; font-weight: 400; letter-spacing: 1px; color: #a8a29e; }
+    .mobile-brand-mark { color: #ea7a35; font-size: 22px; }
+    #app-container { height: calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    #main-stage, .page-view, #view-volume { background: #faf8f5; }
+    .mobile-tabbar, .mobile-writing-bar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(72px + env(safe-area-inset-bottom)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #ffffffed; backdrop-filter: blur(20px); border-top: 1px solid #efebe5; z-index: 50; align-items: center; justify-content: space-around; }
+    .mobile-tabbar { display: flex; }
+    .mobile-tabbar button { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; color: #a8a29e; font-size: 10px; font-weight: 600; min-height: 48px; justify-content: center; }
+    .mobile-tabbar button > i { font-size: 19px; }
+    .mobile-tabbar button.is-active { color: #e87a38; }
+    .mobile-tabbar .mobile-create-tab > i { background: #ed8747; color: white; border-radius: 13px; width: 38px; height: 30px; display: grid; place-items: center; font-size: 17px; box-shadow: 0 4px 10px #e87a3826; }
+    #view-home > div:first-child { padding: 24px 22px 18px; }
+    #view-home h1 { font-size: 28px; letter-spacing: -1px; margin-bottom: 6px; }
+    #view-home > div:first-child p { font-size: 12px; color: #a8a29e; }
+    .mobile-inspiration { display: flex; flex: none; align-items: center; gap: 14px; margin: 0 20px 12px; padding: 20px 16px; text-align: left; border-radius: 20px; background: linear-gradient(120deg, #fff0de, #fce6d6); color: #96512b; }
+    .mobile-inspiration-icon { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: #fff8; font-size: 22px; }
+    .mobile-inspiration strong { display: block; font-size: 14px; }
+    .mobile-inspiration small { display: block; font-size: 10px; margin-top: 6px; color: #b88b6e; }
+    .mobile-inspiration > i:last-child { margin-left: auto; font-size: 12px; }
+    .card-grid { padding: 8px 20px 24px; gap: 14px; }
+    #book-list > div { height: auto; min-height: 170px; border-radius: 22px; border: 1px solid #f0ebe3; padding: 22px; box-shadow: 0 4px 18px #3a291004; }
+    #book-list > div:hover { transform: none; }
+    #book-list:empty::after { content: '你的故事，值得被写下来\A点击上方卡片，开启第一部作品'; white-space: pre-line; text-align: center; padding: 48px 12px; color: #b7ada3; font-size: 13px; line-height: 2.2; }
+    #view-overview > .p-10, #view-volume > .p-10 { padding: 18px 16px; }
+    #view-overview > div:first-child, #view-volume > div:first-child { background: #faf8f5f2; border-color: #eee8e0; padding: 14px 18px; gap: 12px; }
+    #overview-title, #volume-title-header { font-size: 19px; overflow-wrap: anywhere; }
+    #view-overview .p-8, #view-volume .p-8 { padding: 18px; border: 1px solid #efe9e1; border-radius: 20px; box-shadow: none; }
+    #view-overview .space-y-10 > :not([hidden]) ~ :not([hidden]) { margin-top: 24px; }
+    #volume-list { gap: 12px; padding-bottom: 20px; }
+    #chapter-list > div { border-radius: 17px; border-color: #eee8e0; background: white; padding: 16px; }
+    #chapter-header-sticky { background: transparent; }
+    #chapter-header-sticky > div:first-child { align-items: flex-start; }
+    #chapter-header-sticky > div:first-child > div { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #chapter-header-sticky button, #chapter-header-sticky select { min-height: 38px; border-radius: 10px; }
+    .design-input-group { background: white; padding: 18px; border-radius: 18px; margin-bottom: 16px; }
+    .design-label { color: #78716c; font-size: 12px; letter-spacing: 0; gap: 8px; flex-wrap: wrap; }
+    .design-textarea { background: #faf8f5; padding: 14px; }
+    #view-create > div { background: #faf8f5; box-shadow: none; }
+    #view-create .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px; }
+    #sidebar { top: 0; padding-top: env(safe-area-inset-top); bottom: 0; width: min(86vw, 320px); background: #fffcf8; color: #78716c; border: 0; border-radius: 0 24px 24px 0; box-shadow: 12px 0 60px #29252418; z-index: 80; }
+    .sidebar-header { color: #292524; padding: 26px 24px; }
+    #sidebar .border-gray-800 { border-color: #efe9e1; }
+    #sidebar .text-gray-300, #sidebar .text-gray-400, #sidebar .text-gray-500, #sidebar .text-gray-600 { color: #78716c; }
+    .sidebar-item { min-height: 44px; border-radius: 13px; }
+    .sidebar-item.active { background: #fff0df; color: #c66a32; box-shadow: none; }
+    .sidebar-item:hover { background: #f5eee5; color: #9a623e; }
+    .panel-backdrop { inset: 0; background: #29252455; backdrop-filter: blur(3px); }
+    .editor-right-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: min(82dvh, 720px); border: 0; border-radius: 26px 26px 0 0; background: #faf8f5; padding-bottom: env(safe-area-inset-bottom); transform: translateY(110%); box-shadow: 0 -10px 50px #29252420; }
+    .editor-right-panel::before { content: ''; flex: none; align-self: center; width: 36px; height: 4px; margin-top: 10px; border-radius: 4px; background: #d6cec4; }
+    .tools-open .editor-right-panel { transform: translateY(0); }
+    body:has(#view-editor.active) .mobile-tabbar { display: none; }
+    body:has(#view-editor.active) .mobile-writing-bar { display: flex; gap: 12px; padding-left: 20px; padding-right: 20px; }
+    .mobile-writing-bar > button { min-width: 44px; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; color: #a8a29e; font-size: 10px; }
+    .mobile-writing-bar .mobile-write-action { flex: 1; flex-direction: row; gap: 8px; border-radius: 15px; background: #ed8747; color: white; font-size: 13px; font-weight: 700; }
+    #view-editor.active, .editor-paper { background: #fffdf9; }
+    .editor-header { padding: 26px 24px 18px; border-color: #f3eee6; }
+    #editor-chapter-title { font-size: 23px !important; line-height: 1.5; color: #44403c; }
+    #editor-content { padding: 24px; font-size: 18px; line-height: 2; color: #57534e; }
+    #modal-settings, #modal-edit-book, #custom-prompt-modal { align-items: flex-end; padding: 0; }
+    #modal-settings > div, #modal-edit-book > div, #custom-prompt-modal > div { border-radius: 24px 24px 0 0; max-height: 90dvh; padding-bottom: env(safe-area-inset-bottom); }
+    #stream-overlay { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    #toast-container { top: calc(76px + env(safe-area-inset-top)); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}

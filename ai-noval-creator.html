@@ -2,7 +2,9 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#faf8f5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>AI 小说创作台 · 全端版</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -14,7 +16,22 @@
 <!-- Toast 容器 -->
 <div id="toast-container"></div>
 
-<header class="mobile-toolbar"><button type="button" onclick="document.body.classList.toggle('directory-open')" aria-label="展开目录">☰ 目录</button><span>AI 创作台</span><button type="button" onclick="document.body.classList.toggle('tools-open')" aria-label="展开写作工具">写作工具</button></header>
+<header class="mobile-toolbar">
+    <button type="button" class="mobile-icon-button" onclick="document.body.classList.toggle('directory-open')" aria-label="展开目录"><i class="fas fa-bars"></i></button>
+    <div class="mobile-brand"><span class="mobile-brand-mark"><i class="fas fa-feather-alt"></i></span><span>创作台<small>让灵感成为故事</small></span></div>
+    <button type="button" class="mobile-icon-button" onclick="openSettings()" aria-label="设置"><i class="fas fa-sliders-h"></i></button>
+</header>
+<nav class="mobile-tabbar" aria-label="主导航">
+    <button type="button" data-mobile-tab="home" onclick="switchPage('view-home')"><i class="fas fa-book-open"></i><span>书架</span></button>
+    <button type="button" data-mobile-tab="directory" onclick="document.body.classList.toggle('directory-open')"><i class="fas fa-list-ul"></i><span>目录</span></button>
+    <button type="button" class="mobile-create-tab" data-mobile-tab="create" onclick="startNewBook()"><i class="fas fa-plus"></i><span>新建</span></button>
+    <button type="button" data-mobile-tab="settings" onclick="openSettings()"><i class="fas fa-cog"></i><span>设置</span></button>
+</nav>
+<div class="mobile-writing-bar">
+    <button type="button" onclick="saveAndExitEditor()"><i class="fas fa-chevron-left"></i><span>章节</span></button>
+    <button type="button" onclick="document.body.classList.toggle('directory-open')"><i class="fas fa-list-ul"></i><span>目录</span></button>
+    <button type="button" class="mobile-write-action" onclick="document.body.classList.toggle('tools-open')"><i class="fas fa-magic"></i><span>AI 写作工具</span></button>
+</div>
 <button class="panel-backdrop" aria-label="关闭面板" onclick="document.body.classList.remove('directory-open', 'tools-open')"></button>
 <div id="app-container">
     <div id="sidebar">
@@ -39,6 +56,7 @@
                 <h1 class="text-3xl font-bold text-gray-900 mb-2">我的作品</h1>
                 <p class="text-sm text-gray-500">共 <span id="total-books">0</span> 部小说正在连载</p>
             </div>
+            <button type="button" class="mobile-inspiration" onclick="startNewBook()"><span class="mobile-inspiration-icon"><i class="fas fa-pen-nib"></i></span><span><strong>今天，写下新的故事</strong><small>从一个灵感开始，构建你的世界</small></span><i class="fas fa-arrow-right"></i></button>
             <div class="card-grid" id="book-list"></div>
         </div>
 
@@ -227,7 +245,7 @@
             <div class="editor-right-panel">
                 <div class="p-5 border-b border-gray-100 flex justify-between items-center">
                     <span class="font-bold text-gray-700 text-xs uppercase tracking-wide">写作工具</span>
-                    <button onclick="saveAndExitEditor()" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-lg"></i></button>
+                    <button onclick="if (window.matchMedia('(max-width: 767px)').matches) document.body.classList.remove('tools-open'); else saveAndExitEditor()" aria-label="关闭写作工具" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-lg"></i></button>
                 </div>
                 <div class="flex-1 overflow-y-auto p-5 space-y-6">
                     <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
@@ -430,5 +448,6 @@
 
 <script src="assets/novel-app.js"></script>
 <script src="assets/novel-tools.js"></script>
+<script src="assets/novel-mobile.js"></script>
 </body>
 </html>
