@@ -1,0 +1,153 @@
+
+        /* --- 基础排版 --- */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            background-color: #F9FAFB; 
+            color: #1F2937;
+            overflow: hidden; 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* 优雅的细滚动条 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
+
+        /* 布局框架 */
+        #app-container { display: flex; height: 100vh; width: 100vw; }
+        
+        /* --- 侧边栏：深色极简 --- */
+        #sidebar { 
+            width: 260px; 
+            background: #111827; 
+            color: #9CA3AF; 
+            flex-shrink: 0; 
+            display: flex; 
+            flex-direction: column; 
+            border-right: 1px solid #1F2937;
+        }
+        .sidebar-header { 
+            padding: 24px; 
+            font-size: 15px; 
+            font-weight: 600; 
+            color: #F3F4F6; 
+            display: flex; justify-content: space-between; align-items: center;
+            letter-spacing: 0.02em;
+        }
+        .sidebar-item { 
+            padding: 10px 16px; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            margin: 2px 12px; 
+            transition: all 0.15s ease; 
+            display: flex; align-items: center; 
+            font-size: 13px; 
+            font-weight: 500;
+        }
+        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: #F3F4F6; }
+        .sidebar-item.active { background: #F97316; color: white; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3); }
+        .sidebar-item.active i { color: white !important; }
+        
+        /* --- 主舞台 --- */
+        #main-stage { flex: 1; position: relative; overflow: hidden; background: #F9FAFB; display: flex; flex-direction: column; }
+        .page-view { display: none; width: 100%; height: 100%; flex-direction: column; overflow-y: auto; }
+        .page-view.active { display: flex; animation: fadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- 通用组件设计 (Form & Card) --- */
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; padding: 40px; }
+        
+        /* 拟态/扁平化输入框 */
+        .design-input-group { margin-bottom: 24px; }
+        .design-label { 
+            font-size: 12px; font-weight: 700; color: #6B7280; 
+            text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .design-input {
+            width: 100%; background: transparent;
+            border-bottom: 2px solid #E5E7EB;
+            padding: 8px 0; font-size: 15px; color: #111827;
+            outline: none; transition: all 0.3s;
+        }
+        .design-input:focus { border-color: #F97316; }
+        .design-textarea {
+            width: 100%; background: #F3F4F6;
+            border: 1px solid transparent; border-radius: 12px;
+            padding: 16px; font-size: 14px; color: #374151;
+            outline: none; resize: none; transition: all 0.2s;
+        }
+        .design-textarea:focus { background: white; border-color: #D1D5DB; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        /* 标签选择器 */
+        .tag-radio-label {
+            font-size: 13px; padding: 6px 16px; border-radius: 20px;
+            background: #F3F4F6; color: #6B7280; cursor: pointer;
+            transition: all 0.2s; border: 1px solid transparent;
+        }
+        .tag-radio-label:hover { background: #E5E7EB; }
+        .tag-radio-label:has(input:checked) { 
+            background: #FFF7ED; color: #C2410C; border-color: #FDBA74; font-weight: 600;
+        }
+
+        /* --- 编辑器：纯净纸张模式 (固定高度，内部滚动) --- */
+        #view-editor.active { flex-direction: row; background: #E5E7EB; overflow: hidden; }
+        .editor-paper-container { 
+            flex: 1; display: flex; justify-content: center; align-items: center;
+            padding: 0; overflow: hidden; 
+        }
+        .editor-paper { 
+            width: 100%; max-width: 850px; height: 92vh; 
+            background: white; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08); 
+            border-radius: 8px; 
+            display: flex; flex-direction: column; 
+            position: relative;
+        }
+        .editor-header { 
+            padding: 50px 60px 20px 60px; flex: none; 
+            border-bottom: 1px solid #F3F4F6;
+        }
+        #editor-chapter-title {
+            font-size: 28px; font-weight: 800; color: #111827;
+            border: none; outline: none; width: 100%; background: transparent;
+        }
+        #editor-content { 
+            flex: 1; overflow-y: auto; 
+            padding: 30px 60px 80px 60px; 
+            font-size: 18px; line-height: 1.85; color: #374151;
+            outline: none;
+        }
+        .editor-right-panel { width: 300px; background: #F9FAFB; border-left: 1px solid #E5E7EB; display: flex; flex-direction: column; flex-shrink: 0; }
+
+        /* AI 按钮 */
+        .btn-ai-mini { 
+            font-size: 11px; color: #EA580C; background: #FFF7ED; 
+            padding: 2px 8px; border-radius: 6px; font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-ai-mini:hover { background: #FED7AA; }
+
+        /* 状态标记 */
+        .badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        
+        [contenteditable]:empty:before { content: attr(placeholder); color: #9CA3AF; display: block; }
+        .typing-cursor::after { content: '|'; animation: blink 1s infinite; color: #F97316; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        
+        /* 侧边栏折叠动画 */
+        .outline-collapsed { height: 0; opacity: 0; overflow: hidden; transform: translateY(-5px); }
+        .outline-expanded { height: auto; opacity: 1; transform: translateY(0); }
+        
+        /* Toast 提示样式 */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1F2937; color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease-out; min-width: 200px; }
+        .toast.success { background: #10B981; }
+        .toast.error { background: #EF4444; }
+        .toast.warning { background: #F59E0B; }
+        .toast.info { background: #3B82F6; }
+        @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(400px); opacity: 0; } }
+        .toast.hiding { animation: slideOut 0.3s ease-out; }
+    

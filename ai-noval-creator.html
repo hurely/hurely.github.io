@@ -2,557 +2,433 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AI 小说 - v6.17 路由修复版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 小说创作台 · 全端版</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #F7F8FA; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .page-view { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; flex-direction: column; background: #F7F8FA; z-index: 10; }
-        .page-view.active { display: flex; animation: fadeIn 0.2s ease; }
-        .scroll-content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-        .fixed-footer { flex: none; background: white; border-top: 1px solid #eee; padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .required::after { content: "*"; color: red; margin-left: 4px; }
-        .typing-cursor::after { content: '|'; animation: blink 1s infinite; }
-        .badge-status { font-size: 10px; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 4px; }
-        .badge-gray { background: #f3f4f6; color: #9ca3af; }
-        .badge-green { background: #ecfdf5; color: #059669; }
-        
-        .input-group { background: #fff; padding: 12px; border-radius: 12px; border: 1px solid #f3f4f6; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
-        .input-label { font-size: 13px; font-weight: bold; color: #374151; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-        .radio-card-group { display: flex; gap: 8px; }
-        .radio-card { flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; text-align: center; font-size: 13px; color: #6b7280; cursor: pointer; transition: all 0.2s; background: #f9fafb; }
-        .radio-card input { display: none; }
-        .radio-card:has(input:checked) { background: #FFF7E6; border-color: #FF9900; color: #B45309; font-weight: bold; }
-        .tag-container { display: flex; flex-wrap: wrap; gap: 6px; }
-        .tag-item { font-size: 12px; padding: 4px 10px; border: 1px solid #e5e7eb; border-radius: 20px; color: #6b7280; cursor: pointer; background: white; }
-        .tag-item:has(input:checked) { background: #FFF7E6; border-color: #FF9900; color: #B45309; }
-        .list-item-content { flex: 1; min-width: 0; padding-right: 2.5rem; }
-    </style>
+    <link rel="stylesheet" href="assets/novel-app.css">
+    <link rel="stylesheet" href="assets/novel-responsive.css">
 </head>
 <body>
 
-    <div id="view-home" class="page-view active">
-        <div class="flex-none bg-white p-4 pt-12 pb-4 border-b shadow-sm">
-            <div class="flex justify-between items-center">
-                <h1 class="text-2xl font-bold text-gray-800">AI 创作台</h1>
-                <button onclick="openSettings()" class="text-gray-500 text-lg p-2 border rounded-full hover:bg-gray-50"><i class="fas fa-cog"></i></button>
-            </div>
-            <div onclick="startNewBook()" class="mt-4 bg-gradient-to-r from-orange-500 to-orange-400 rounded-2xl p-6 text-white shadow-lg cursor-pointer active:scale-95 transition">
-                <h3 class="font-bold text-xl mb-1"><i class="fas fa-plus-circle mr-2"></i>创建新书</h3>
-                <p class="text-white/80 text-xs">设定 -> 人设 -> 大纲 -> 正文</p>
-            </div>
+<!-- Toast 容器 -->
+<div id="toast-container"></div>
+
+<header class="mobile-toolbar"><button type="button" onclick="document.body.classList.toggle('directory-open')" aria-label="展开目录">☰ 目录</button><span>AI 创作台</span><button type="button" onclick="document.body.classList.toggle('tools-open')" aria-label="展开写作工具">写作工具</button></header>
+<button class="panel-backdrop" aria-label="关闭面板" onclick="document.body.classList.remove('directory-open', 'tools-open')"></button>
+<div id="app-container">
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <span class="flex items-center gap-2"><i class="fas fa-feather-alt text-orange-500"></i> AI 创作台</span>
+            <button onclick="openSettings()" class="text-gray-500 hover:text-white transition"><i class="fas fa-cog"></i></button>
         </div>
-        <div class="scroll-content p-4">
-            <h3 class="font-bold text-gray-700 mb-3 text-sm">我的作品 <span class="text-xs text-gray-400 font-normal" id="total-books">0</span></h3>
-            <div id="book-list" class="space-y-3 pb-10"></div>
+        <div class="px-3 pb-4 border-b border-gray-800">
+            <div onclick="switchPage('view-home')" class="sidebar-item" id="nav-home"><i class="fas fa-book-open mr-3"></i> 书架</div>
+            <div onclick="startNewBook()" class="sidebar-item text-orange-400 hover:bg-orange-500/10"><i class="fas fa-plus-circle mr-3"></i> 新建作品</div>
+        </div>
+        <div id="sidebar-tree-container" class="flex-1 overflow-y-auto py-4 hidden">
+            <div class="px-4 text-[10px] font-bold text-gray-600 uppercase tracking-wider mb-2">目录结构</div>
+            <div id="sidebar-tree-content"></div>
         </div>
     </div>
 
-    <div id="view-create" class="page-view bg-white">
-        <div class="flex-none px-4 py-3 border-b flex items-center bg-white z-10">
-            <button onclick="goHome()" class="text-gray-600"><i class="fas fa-chevron-left"></i></button>
-            <h2 class="flex-1 text-center font-bold">新书设定</h2>
-        </div>
-        <div class="scroll-content p-4">
-            <div class="input-group">
-                <label class="input-label">核心受众</label>
-                <div class="radio-card-group"><label class="radio-card"><input type="radio" name="create-audience" value="男频" checked> 👦 男频</label><label class="radio-card"><input type="radio" name="create-audience" value="女频"> 👧 女频</label></div>
+    <div id="main-stage">
+        
+        <div id="view-home" class="page-view active">
+            <div class="px-10 py-8">
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">我的作品</h1>
+                <p class="text-sm text-gray-500">共 <span id="total-books">0</span> 部小说正在连载</p>
             </div>
-            <div class="input-group"><label class="input-label">作品类型</label><div class="tag-container" id="create-genre-container"></div></div>
-            <div class="input-group"><label class="input-label">篇幅规划</label><div class="flex gap-3"><div class="flex-1"><span class="text-xs text-gray-400 block mb-1">预计卷数</span><input type="number" id="create-total-volumes" class="w-full bg-gray-50 border rounded p-2 text-sm" value="5"></div><div class="flex-1"><span class="text-xs text-gray-400 block mb-1">每卷章数</span><input type="number" id="create-chapters-per-vol" class="w-full bg-gray-50 border rounded p-2 text-sm" value="60"></div></div></div>
-            <div class="input-group"><div class="input-label"><span class="required">书名</span><div class="flex gap-1"><select id="model-select-create-title" class="text-xs border rounded w-16 font-normal"></select><button onclick="aiHelp('title','create')" class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded font-normal">生成</button></div></div><input id="create-title" class="w-full bg-transparent outline-none text-sm border-b pb-2" placeholder="输入书名"></div>
-            <div class="input-group"><div class="input-label"><span class="required">金手指</span><div class="flex gap-1"><select id="model-select-create-cheat" class="text-xs border rounded w-16 font-normal"></select><button onclick="aiHelp('cheat','create')" class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded font-normal">生成</button></div></div><textarea id="create-cheat" rows="2" class="w-full bg-transparent outline-none text-sm resize-none" placeholder="独有优势..." oninput="updateWordCount(this,'create-cheat-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="create-cheat-count">0</span> 字</div></div>
-            <div class="input-group"><div class="input-label">人物小传<div class="flex gap-1"><select id="model-select-create-char" class="text-xs border rounded w-16 font-normal"></select><button onclick="aiHelp('char','create')" class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded font-normal">生成</button></div></div><textarea id="create-char" rows="2" class="w-full bg-transparent outline-none text-sm resize-none" placeholder="主角人设..." oninput="updateWordCount(this,'create-char-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="create-char-count">0</span> 字</div></div>
-            <div class="input-group"><div class="input-label"><span class="required">简介</span><div class="flex gap-1"><select id="model-select-create-synopsis" class="text-xs border rounded w-16 font-normal"></select><button onclick="aiHelp('synopsis','create')" class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded font-normal">生成</button></div></div><textarea id="create-synopsis" rows="4" class="w-full bg-transparent outline-none text-sm resize-none" placeholder="简介..." oninput="updateWordCount(this,'create-synopsis-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="create-synopsis-count">0</span> 字</div></div>
-            <div class="input-group border-blue-200 bg-blue-50"><div class="input-label text-blue-800">AI 风格指令</div><textarea id="create-system-prompt" rows="2" class="w-full bg-transparent outline-none text-sm text-blue-900 resize-none" placeholder="例：文风幽默，多短句..." oninput="updateWordCount(this,'create-prompt-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="create-prompt-count">0</span> 字</div></div>
+            <div class="card-grid" id="book-list"></div>
         </div>
-        <div class="fixed-footer p-4"><button onclick="submitCreation()" class="w-full bg-orange-500 text-white py-3 rounded-full font-bold shadow-lg">保存并进入大纲</button></div>
-    </div>
 
-    <div id="view-overview" class="page-view bg-gray-50">
-        <div class="flex-none bg-white px-4 py-3 border-b flex items-center shadow-sm z-10 justify-between">
-            <button onclick="goHome()" class="text-gray-600"><i class="fas fa-chevron-left"></i></button>
-            <div class="flex flex-col items-center"><h2 class="font-bold truncate max-w-[150px]" id="overview-title">全书架构</h2><button onclick="openBookSettings()" class="text-xs text-orange-500 bg-orange-50 px-2 py-0.5 rounded mt-1"><i class="fas fa-edit mr-1"></i>编辑设定</button></div>
-            <button onclick="addVolume()" class="text-orange-500 text-sm font-bold"><i class="fas fa-plus mr-1"></i>加卷</button>
-        </div>
-        <div class="scroll-content p-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm mb-4 border-l-4 border-orange-500">
-                <div class="flex justify-between items-center mb-2"><h3 class="font-bold text-gray-800 text-sm">全书总大纲</h3><div class="flex gap-2"><select id="model-select-total" class="text-xs border rounded w-20"></select><button onclick="aiGenerateTotalOutline()" class="text-xs bg-orange-100 text-orange-600 px-2 py-1 rounded">AI 规划</button></div></div>
-                <textarea id="total-outline-input" class="w-full h-32 text-sm bg-gray-50 rounded p-2 border-none outline-none resize-none" placeholder="全书主线..." oninput="updateWordCount(this,'total-outline-count')"></textarea>
-                <div class="flex justify-between items-center mt-1"><span class="text-xs text-gray-400"><span id="total-outline-count">0</span> 字</span><button onclick="saveTotalOutline()" id="btn-save-outline" class="bg-orange-500 text-white text-xs py-1.5 px-4 rounded">保存</button></div>
-            </div>
-            <div class="flex justify-between items-end mb-2 px-1"><span class="text-xs text-gray-500 font-bold">分卷列表</span><div class="flex gap-2 items-center"><select id="model-select-volumes" class="text-xs border rounded w-20 h-7"></select><button onclick="aiAddNextVolume()" class="bg-orange-50 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-100 transition"><i class="fas fa-plus-circle mr-1"></i>续</button><button onclick="aiGenerateVolumes()" class="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-200 transition"><i class="fas fa-magic mr-1"></i>重构</button></div></div>
-            <div id="volume-list" class="space-y-3 pb-10"></div>
-        </div>
-    </div>
-
-    <div id="view-volume" class="page-view bg-gray-50">
-        <div class="flex-none bg-white px-4 py-3 border-b flex items-center shadow-sm z-10">
-            <button onclick="goBookOverview()" class="text-gray-600"><i class="fas fa-chevron-left"></i></button>
-            <h2 class="flex-1 text-center font-bold truncate px-4" id="volume-title-header">分卷详情</h2>
-            <button onclick="addChapter()" class="text-orange-500 text-sm"><i class="fas fa-plus"></i> 加章</button>
-        </div>
-        <div class="scroll-content p-4">
-            <div class="bg-white p-4 rounded-xl shadow-sm mb-4 border-l-4 border-orange-500">
-                <div class="flex justify-between items-center mb-2"><div class="font-bold text-gray-800 text-sm">本卷大纲</div><span id="vol-outline-save-status" class="text-[10px] text-green-500 opacity-0 transition-opacity">已保存</span></div>
-                <textarea id="current-volume-outline" class="w-full h-24 bg-gray-50 text-sm text-gray-700 outline-none resize-none p-2 rounded" oninput="autoSaveVolumeOutline();updateWordCount(this,'vol-outline-count')"></textarea>
-                <div class="text-right mt-1"><span class="text-xs text-gray-400"><span id="vol-outline-count">0</span> 字</span></div>
-            </div>
-            <div class="flex justify-between items-center mb-2">
-                <span class="text-xs text-gray-500">章节列表 (<span id="chapter-count">0</span>)</span>
-                <div class="flex gap-2 flex-wrap">
-                    <select id="model-select-chapters" class="text-xs border rounded w-20"></select>
-                    <button onclick="parseChaptersFromOutline()" class="bg-green-50 text-green-600 px-3 py-1 rounded-lg text-xs font-bold hover:bg-green-100 transition"><i class="fas fa-file-import mr-1"></i>解析大纲</button>
-                    <button onclick="aiAddNextChapter()" class="bg-orange-50 text-orange-600 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-100 transition"><i class="fas fa-plus-circle mr-1"></i>续一章</button>
-                    <button onclick="aiGenerateChapters()" class="bg-orange-100 text-orange-600 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-200 transition"><i class="fas fa-magic mr-1"></i>AI填充</button>
+        <div id="view-create" class="page-view items-center justify-center p-6 bg-gray-100">
+            <div class="bg-white w-full max-w-5xl h-full max-h-[90vh] rounded-2xl shadow-xl flex flex-col overflow-hidden">
+                <div class="px-8 py-5 border-b flex justify-between items-center bg-white sticky top-0 z-10">
+                    <h2 class="text-xl font-bold text-gray-800">创建新书设定</h2>
+                    <button onclick="switchPage('view-home')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-lg"></i></button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-8">
+                    <div class="grid grid-cols-12 gap-10">
+                        <div class="col-span-5 space-y-6">
+                            <div class="design-input-group">
+                                <label class="design-label">核心受众</label>
+                                <div class="flex gap-3">
+                                    <label class="flex-1 border-2 border-gray-100 rounded-xl p-3 text-center cursor-pointer hover:border-orange-200 transition has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                                        <input type="radio" name="create-audience" value="男频" checked class="hidden">
+                                        <div class="text-sm font-bold text-gray-700">👦 男频</div>
+                                    </label>
+                                    <label class="flex-1 border-2 border-gray-100 rounded-xl p-3 text-center cursor-pointer hover:border-orange-200 transition has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                                        <input type="radio" name="create-audience" value="女频" class="hidden">
+                                        <div class="text-sm font-bold text-gray-700">👧 女频</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="design-input-group">
+                                <label class="design-label">作品类型</label>
+                                <div class="flex flex-wrap gap-2" id="create-genre-container"></div>
+                            </div>
+                            <div class="design-input-group">
+                                <label class="design-label">篇幅规划</label>
+                                <div class="flex gap-4">
+                                    <div class="flex-1"><div class="text-xs text-gray-400 mb-1">预计卷数</div><input type="number" id="create-total-volumes" class="design-input text-center font-bold" value="5"></div>
+                                    <div class="flex-1"><div class="text-xs text-gray-400 mb-1">每卷章数</div><input type="number" id="create-chapters-per-vol" class="design-input text-center font-bold" value="60"></div>
+                                </div>
+                            </div>
+                            <div class="design-input-group pt-4">
+                                <label class="design-label">书名 <div class="flex gap-1"><select id="model-select-create-title" class="text-[10px] border rounded"></select><button onclick="aiHelp('title','create')" class="btn-ai-mini">AI生成</button></div></label>
+                                <input id="create-title" class="design-input text-2xl font-bold placeholder-gray-300" placeholder="输入霸气书名">
+                            </div>
+                        </div>
+                        
+                        <div class="col-span-7 space-y-6">
+                            <div class="design-input-group">
+                                <label class="design-label">金手指 / 核心梗 <div class="flex gap-1"><select id="model-select-create-cheat" class="text-[10px] border rounded"></select><button onclick="aiHelp('cheat','create')" class="btn-ai-mini">AI脑洞</button></div></label>
+                                <textarea id="create-cheat" rows="2" class="design-textarea" placeholder="例如：开局签到荒古圣体..." oninput="updateWordCount(this,'create-cheat-count')"></textarea>
+                                <div class="text-right text-xs text-gray-400 mt-1"><span id="create-cheat-count">0</span> 字</div>
+                            </div>
+                            <div class="design-input-group">
+                                <label class="design-label">主角人设 / 小传 <div class="flex gap-1"><select id="model-select-create-char" class="text-[10px] border rounded"></select><button onclick="aiHelp('char','create')" class="btn-ai-mini">AI完善</button></div></label>
+                                <textarea id="create-char" rows="3" class="design-textarea" placeholder="姓名、性格、背景故事..." oninput="updateWordCount(this,'create-char-count')"></textarea>
+                                <div class="text-right text-xs text-gray-400 mt-1"><span id="create-char-count">0</span> 字</div>
+                            </div>
+                            <div class="design-input-group">
+                                <label class="design-label">全书简介 <div class="flex gap-1"><select id="model-select-create-synopsis" class="text-[10px] border rounded"></select><button onclick="aiHelp('synopsis','create')" class="btn-ai-mini">AI撰写</button></div></label>
+                                <textarea id="create-synopsis" rows="5" class="design-textarea" placeholder="吸引人的简介..." oninput="updateWordCount(this,'create-synopsis-count')"></textarea>
+                                <div class="text-right text-xs text-gray-400 mt-1"><span id="create-synopsis-count">0</span> 字</div>
+                            </div>
+                            <div class="design-input-group">
+                                <label class="design-label text-blue-600">AI 风格指令</label>
+                                <textarea id="create-system-prompt" rows="2" class="design-textarea bg-blue-50 border-blue-100 text-blue-900 focus:bg-white" placeholder="例如：文风幽默，多用短句，禁止翻译腔..." oninput="updateWordCount(this,'create-prompt-count')"></textarea>
+                                <div class="text-right text-xs text-gray-400 mt-1"><span id="create-prompt-count">0</span> 字</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 border-t bg-gray-50 flex justify-end">
+                    <button onclick="submitCreation()" class="bg-orange-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:bg-orange-600 hover:scale-105 transition transform">立即创建作品</button>
                 </div>
             </div>
-            <div id="batch-delete-bar" class="hidden bg-red-50 border border-red-200 rounded-lg p-2 mb-2 flex justify-between items-center">
-                <span class="text-xs text-red-600"><span id="selected-count">0</span> 章已选</span>
-                <div class="flex gap-2">
-                    <button onclick="selectAllChapters()" class="text-xs text-orange-600 px-2 py-1 rounded border border-orange-200">全选</button>
-                    <button onclick="cancelBatchDelete()" class="text-xs text-gray-600 px-2 py-1 rounded border">取消</button>
-                    <button onclick="confirmBatchDelete()" class="text-xs text-white bg-red-500 px-2 py-1 rounded">删除</button>
+        </div>
+
+        <div id="view-overview" class="page-view bg-white">
+            <div class="border-b px-8 py-4 flex justify-between items-center sticky top-0 bg-white/95 backdrop-blur z-20">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-2xl font-bold text-gray-900" id="overview-title">全书架构</h2>
+                    <button onclick="openBookSettings()" class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-full hover:bg-gray-200 transition"><i class="fas fa-sliders-h mr-1"></i>设定</button>
+                </div>
+                <button onclick="addVolume()" class="bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-bold shadow hover:bg-orange-600 transition"><i class="fas fa-plus mr-2"></i>新建分卷</button>
+            </div>
+            <div class="p-10 max-w-6xl mx-auto w-full space-y-10">
+                <div class="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-1 h-6 bg-orange-500 rounded-full"></div>
+                            <h3 class="text-lg font-bold text-gray-800">全书总剧情线</h3>
+                        </div>
+                        <div class="flex gap-2">
+                             <select id="model-select-total" class="text-xs border rounded px-2"></select>
+                             <button onclick="aiGenerateTotalOutline()" class="bg-orange-50 text-orange-600 px-3 py-1 rounded text-xs font-bold hover:bg-orange-100 transition">AI 规划</button>
+                             <button onclick="saveTotalOutline()" class="bg-orange-500 text-white px-4 py-1 rounded text-xs font-bold hover:bg-orange-600 transition">保存</button>
+                        </div>
+                    </div>
+                    <textarea id="total-outline-input" class="w-full h-48 bg-gray-50 rounded-xl p-5 text-sm text-gray-700 leading-relaxed outline-none focus:ring-2 ring-orange-100 transition resize-none" placeholder="在此规划全书的主线剧情，起承转合..." oninput="updateWordCount(this,'total-outline-count')"></textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1"><span id="total-outline-count">0</span> 字</div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-end mb-6 border-b border-gray-100 pb-2">
+                        <span class="text-lg font-bold text-gray-800">分卷管理</span>
+                        <div class="flex gap-3 items-center">
+                            <select id="model-select-volumes" class="text-xs border rounded h-8 px-2"></select>
+                            <button onclick="aiAddNextVolume()" class="bg-orange-50 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-100 transition"><i class="fas fa-plus-circle mr-1"></i> 续写下一卷</button>
+                            <button onclick="aiGenerateVolumes()" class="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-200 transition"><i class="fas fa-magic mr-1"></i> 重构全部分卷</button>
+                        </div>
+                    </div>
+                    <div id="volume-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20"></div>
                 </div>
             </div>
-            <div class="flex justify-end mb-2">
-                <button onclick="toggleBatchDeleteMode()" id="btn-batch-delete" class="text-xs text-red-400 px-2 py-1 rounded hover:bg-red-50"><i class="fas fa-trash-alt mr-1"></i>批量删除</button>
+        </div>
+
+        <div id="view-volume" class="page-view bg-white">
+            <div class="border-b px-8 py-4 flex justify-between items-center sticky top-0 bg-white/95 backdrop-blur z-20">
+                <div class="flex items-center gap-4">
+                    <button onclick="switchPage('view-overview')" class="text-gray-400 hover:text-gray-800 transition"><i class="fas fa-arrow-left text-lg"></i></button>
+                    <div class="h-6 w-px bg-gray-200"></div>
+                    <h2 class="text-xl font-bold text-gray-900" id="volume-title-header">分卷详情</h2>
+                </div>
+                <button onclick="addChapter()" class="bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-black transition"><i class="fas fa-plus mr-2"></i> 新建章节</button>
             </div>
-            <div id="chapter-list" class="space-y-3 pb-10"></div>
-        </div>
-    </div>
-
-    <div id="view-editor" class="page-view bg-white">
-        <div class="flex-none border-b px-4 py-3 flex justify-between items-center bg-white z-20 shadow-sm">
-            <button onclick="saveAndExitEditor()" class="text-gray-500"><i class="fas fa-chevron-left"></i></button>
-            <div class="text-center"><h2 id="editor-chapter-title" class="font-bold text-sm">第一章</h2><div class="text-[10px] text-gray-400" id="editor-word-count">0 字</div></div>
-            <button onclick="toggleOutlineDrawer()" class="text-orange-500 text-sm font-bold">设定</button>
-        </div>
-        <div id="editor-content" contenteditable="true" class="scroll-content p-5 text-lg leading-loose outline-none text-gray-800" placeholder="正文..." oninput="onEditorInput()"></div>
-        <div class="fixed-footer p-3 bg-gray-50 flex flex-col gap-2">
-            <div class="flex justify-between items-center px-1 gap-2">
-                 <select id="model-select-writer" class="text-xs bg-white border border-gray-300 rounded px-2 h-8 flex-1"></select>
-                 <div class="flex items-center gap-1 bg-white border border-gray-300 rounded px-2 h-8"><span class="text-[10px] text-gray-400">目标</span><input type="number" id="input-word-goal" value="2500" step="100" class="w-12 text-xs text-center outline-none text-gray-700 font-bold"><span class="text-[10px] text-gray-400">字</span></div>
-                 <button onclick="copyContent()" class="text-xs text-gray-500 bg-white border px-3 h-8 rounded-full active:bg-gray-100 flex items-center justify-center"><i class="fas fa-copy mr-1"></i>复制</button>
-            </div>
-            <button onclick="aiWriteContent()" class="w-full bg-gradient-to-r from-orange-500 to-orange-400 text-white h-10 rounded-lg font-medium shadow-md flex items-center justify-center active:scale-95"><i class="fas fa-pen-fancy mr-2"></i> 流式扩写</button>
-        </div>
-        <div id="outline-drawer" class="absolute top-14 right-4 w-72 bg-orange-50 border border-orange-200 shadow-2xl rounded-xl p-4 hidden z-30 flex flex-col gap-4" style="height: 70vh;">
-            <div class="flex justify-between items-center border-b border-orange-200 pb-2"><h4 class="font-bold text-orange-900 text-sm">写作参考</h4><button onclick="toggleOutlineDrawer()" class="text-gray-400"><i class="fas fa-times"></i></button></div>
-            <div class="flex-1 overflow-y-auto">
-                <label class="text-xs font-bold text-orange-700 block mb-1">【本卷大纲】</label><div id="drawer-volume-outline" class="text-xs text-gray-600 bg-white/50 p-2 rounded mb-4 leading-relaxed whitespace-pre-wrap"></div>
-                <label class="text-xs font-bold text-orange-700 block mb-1 mt-4">【本章大纲】</label><textarea id="editor-outline-view" class="w-full h-40 bg-white text-sm text-gray-800 border border-orange-200 rounded p-2 outline-none resize-none" oninput="updateWordCount(this,'editor-outline-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="editor-outline-count">0</span> 字</div>
-            </div>
-            <button onclick="saveCurrentOutline()" class="w-full bg-orange-500 text-white text-xs py-2 rounded font-bold">更新本章大纲</button>
-        </div>
-    </div>
-
-    <div id="view-edit" class="page-view bg-white">
-        <div class="flex-none px-4 py-3 border-b flex items-center bg-white z-10"><button onclick="goBookOverview()" class="text-gray-600"><i class="fas fa-chevron-left"></i></button><h2 class="flex-1 text-center font-bold">编辑作品设定</h2></div>
-        <div class="scroll-content p-4"><div class="input-group"><label class="input-label">核心受众</label><div class="radio-card-group"><label class="radio-card"><input type="radio" name="edit-audience" value="男频"> 👦 男频</label><label class="radio-card"><input type="radio" name="edit-audience" value="女频"> 👧 女频</label></div></div><div class="input-group"><label class="input-label">作品类型</label><div class="tag-container" id="edit-genre-container"></div></div><div class="input-group"><label class="input-label">篇幅规划</label><div class="flex gap-3"><div class="flex-1"><span class="text-xs text-gray-400 block mb-1">预计卷数</span><input type="number" id="edit-total-volumes" class="w-full bg-gray-50 border rounded p-2 text-sm"></div><div class="flex-1"><span class="text-xs text-gray-400 block mb-1">每卷章数</span><input type="number" id="edit-chapters-per-vol" class="w-full bg-gray-50 border rounded p-2 text-sm"></div></div></div><div class="input-group"><div class="input-label">书名<div class="flex gap-1"><select id="model-select-edit-title" class="text-xs border rounded w-16 font-normal"></select><button onclick="aiHelp('title','edit')" class="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded font-normal">生成</button></div></div><input id="edit-title" class="w-full bg-transparent outline-none text-sm border-b pb-2"></div><div class="input-group"><div class="input-label">金手指 <button onclick="aiHelp('cheat','edit')" class="text-xs text-orange-500 font-normal">AI 重写</button></div><textarea id="edit-cheat" rows="2" class="w-full bg-transparent outline-none text-sm resize-none" oninput="updateWordCount(this,'edit-cheat-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="edit-cheat-count">0</span> 字</div></div><div class="input-group"><div class="input-label">人物小传 <button onclick="aiHelp('char','edit')" class="text-xs text-orange-500 font-normal">AI 重写</button></div><textarea id="edit-char" rows="2" class="w-full bg-transparent outline-none text-sm resize-none" oninput="updateWordCount(this,'edit-char-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="edit-char-count">0</span> 字</div></div><div class="input-group"><div class="input-label">简介 <button onclick="aiHelp('synopsis','edit')" class="text-xs text-orange-500 font-normal">AI 重写</button></div><textarea id="edit-synopsis" rows="4" class="w-full bg-transparent outline-none text-sm resize-none" oninput="updateWordCount(this,'edit-synopsis-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="edit-synopsis-count">0</span> 字</div></div><div class="input-group border-blue-200 bg-blue-50"><div class="input-label text-blue-800">AI 指令</div><textarea id="edit-system-prompt" rows="2" class="w-full bg-transparent outline-none text-sm text-blue-900 resize-none" oninput="updateWordCount(this,'edit-prompt-count')"></textarea><div class="text-right text-xs text-gray-400 mt-1"><span id="edit-prompt-count">0</span> 字</div></div><div class="flex justify-between items-center text-xs text-gray-400 mt-2"><span>* AI 辅助将使用:</span><select id="model-select-edit-generic" class="border rounded p-1"></select></div><select id="model-select-edit-title" class="hidden"></select><select id="model-select-edit-cheat" class="hidden"></select><select id="model-select-edit-char" class="hidden"></select><select id="model-select-edit-synopsis" class="hidden"></select></div><div class="fixed-footer p-4"><button onclick="saveBookSettings()" class="w-full bg-orange-500 text-white py-3 rounded-full font-bold shadow-lg">保存修改</button></div>
-    </div>
-
-    <div id="modal-settings" class="hidden fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center sm:p-4"><div class="bg-white w-full sm:max-w-md h-[85vh] sm:h-auto sm:rounded-xl rounded-t-xl flex flex-col shadow-2xl"><div class="p-4 border-b flex justify-between items-center bg-gray-50"><h3 class="font-bold text-gray-800">设置与数据</h3><button onclick="closeSettings()" class="text-gray-500 p-2"><i class="fas fa-times"></i></button></div><div class="flex-1 overflow-y-auto p-4 bg-gray-50 space-y-6"><div class="bg-white p-4 rounded-xl border shadow-sm"><h4 class="font-bold text-sm mb-3">数据备份</h4><div class="flex gap-3"><button onclick="exportData()" class="flex-1 bg-orange-500 text-white py-2 rounded-lg text-sm font-bold">导出</button><button onclick="triggerImport()" class="flex-1 bg-orange-400 text-white py-2 rounded-lg text-sm font-bold">导入</button><input type="file" id="import-file" class="hidden" accept=".json" onchange="handleFileImport(event)"></div></div><div><label class="text-xs font-bold text-gray-500 uppercase">已存模型</label><div id="model-list" class="space-y-2 mb-4"></div><div class="bg-white p-4 rounded-xl border shadow-sm"><h4 class="font-bold text-sm mb-3">添加新模型</h4><div class="space-y-3"><input id="setting-name" class="w-full border p-2 rounded text-sm" placeholder="名称"><input id="setting-key" type="password" class="w-full border p-2 rounded text-sm" placeholder="sk-...">
-    <div class="flex gap-2"><input id="setting-url" class="w-full border p-2 rounded text-sm" placeholder="https://api.openai.com/v1"><input id="setting-model" class="w-full border p-2 rounded text-sm" placeholder="gpt-4o-mini"></div></div><button onclick="saveModelConfig()" class="w-full mt-4 bg-orange-500 text-white py-2 rounded text-sm font-bold">保存</button></div></div></div></div></div>
-    <div id="stream-overlay" class="hidden fixed inset-0 bg-transparent z-[200] flex flex-col items-center justify-end pb-32 pointer-events-none"><div class="bg-gray-800 text-white shadow-xl rounded-full px-6 py-3 flex items-center gap-3 pointer-events-auto"><div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div><span class="text-xs font-bold" id="stream-status">AI 正在输出...</span><button onclick="stopStream()" class="text-xs bg-gray-600 hover:bg-red-500 px-3 py-1 rounded-full ml-2">停止</button></div></div>
-    <div id="json-preview-modal" class="hidden fixed inset-0 bg-black/60 z-[90] flex items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white w-full max-w-lg rounded-xl p-4 flex flex-col" style="height:50vh"><h3 class="font-bold mb-2">AI 处理中...</h3><textarea id="json-stream-area" class="flex-1 bg-gray-900 text-green-400 p-4 rounded-xl text-xs font-mono outline-none resize-none"></textarea><div class="mt-4 flex justify-end gap-2"><button onclick="cancelJson()" class="text-gray-500 text-sm px-3">取消</button><button onclick="finishJsonGeneration()" class="bg-orange-500 text-white px-4 py-2 rounded text-sm font-bold">确认生成</button></div></div></div>
-
-    <script>
-        const genres = ["玄幻", "都市", "仙侠", "科幻", "悬疑", "同人"];
-        let appState = { models: [], books: [], activeBookId: null, activeVolumeId: null, currentChapterId: null };
-        let abortController = null, streamBuffer = "", jsonTargetType = '';
-
-        window.onload = () => { 
-            loadState(); 
-            renderGenres(); 
-            initModelSelects(); 
-            initRouter(); 
-        };
-
-        // --- 1. Router Logic (Clean, No Login) ---
-        function initRouter() {
-            window.addEventListener('popstate', handleRoute);
-            handleRoute(); // Init
-        }
-
-        function handleRoute() {
-            const params = new URLSearchParams(window.location.search);
-            const bookId = params.get('book');
-            const volId = params.get('vol');
-            const chId = params.get('ch');
-            const view = params.get('view');
-
-            if (chId && volId && bookId) {
-                appState.activeBookId = parseInt(bookId);
-                appState.activeVolumeId = parseInt(volId);
-                appState.currentChapterId = parseInt(chId);
-                if(getActiveBook()) {
-                    renderEditorView();
-                    switchView('view-editor');
-                    return;
-                }
-            }
-            if (volId && bookId) {
-                appState.activeBookId = parseInt(bookId);
-                appState.activeVolumeId = parseInt(volId);
-                if(getActiveBook()) {
-                    renderVolumeView();
-                    switchView('view-volume');
-                    return;
-                }
-            }
-            if (bookId) {
-                appState.activeBookId = parseInt(bookId);
-                if(getActiveBook()) {
-                    if (view === 'edit') {
-                        fillEditForm();
-                        switchView('view-edit');
-                    } else {
-                        renderOverviewView();
-                        switchView('view-overview');
-                    }
-                    return;
-                }
-            }
-            if (view === 'create') {
-                switchView('view-create');
-                return;
-            }
-            
-            // Default: Home
-            renderBookList();
-            switchView('view-home');
-        }
-
-        function navigateTo(urlParams) {
-            const newUrl = window.location.pathname + '?' + urlParams.toString();
-            window.history.pushState({}, '', newUrl);
-            handleRoute();
-        }
-
-        function switchView(id) {
-            document.querySelectorAll('.page-view').forEach(e => e.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
-
-        // --- 2. Render Helpers ---
-        function renderOverviewView() {
-            renderVolumeList(); 
-            document.getElementById('total-outline-input').value = getActiveBook().totalOutline||'';
-            document.getElementById('total-outline-count').innerText = countWords(getActiveBook().totalOutline||'');
-            document.getElementById('overview-title').innerText = getActiveBook().title;
-        }
-        function renderVolumeView() {
-            const vol = getActiveBook().volumes.find(v => v.id === appState.activeVolumeId);
-            if(vol) {
-                document.getElementById('volume-title-header').innerText = vol.title;
-                document.getElementById('current-volume-outline').value = vol.outline || "";
-                document.getElementById('vol-outline-count').innerText = countWords(vol.outline || "");
-                renderChapterList();
-            }
-        }
-        function renderEditorView() {
-            const c = getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId).chapters.find(c=>c.id===appState.currentChapterId);
-            if(c) {
-                document.getElementById('editor-word-count').innerText = countWords(c.content)+" 字";
-                document.getElementById('editor-chapter-title').innerText = c.title;
-                document.getElementById('editor-content').innerHTML = c.content||'';
-                document.getElementById('editor-outline-view').value = c.outline;
-                document.getElementById('editor-outline-count').innerText = countWords(c.outline||"");
-            }
-        }
-        function fillEditForm() {
-            const b=getActiveBook(); if(!b)return;
-            const auds=document.getElementsByName('edit-audience'); for(let r of auds)r.checked=(r.value===b.audience); 
-            renderGenres('edit'); 
-            const trg=b.genre?b.genre.split(' ')[1]||'玄幻':'玄幻'; 
-            const grs=document.getElementsByName('edit-genre'); for(let r of grs)r.checked=(r.value===trg); 
-            document.getElementById('edit-title').value=b.title; 
-            document.getElementById('edit-total-volumes').value=b.totalVolCount||5; 
-            document.getElementById('edit-chapters-per-vol').value=b.chaptersPerVol||20; 
-            document.getElementById('edit-cheat').value=b.cheat||""; 
-            document.getElementById('edit-char').value=b.charInfo||""; 
-            document.getElementById('edit-synopsis').value=b.synopsis||""; 
-            document.getElementById('edit-system-prompt').value=b.systemPrompt||""; 
-            
-            // 初始化字数统计
-            document.getElementById('edit-cheat-count').innerText = countWords(b.cheat||"");
-            document.getElementById('edit-char-count').innerText = countWords(b.charInfo||"");
-            document.getElementById('edit-synopsis-count').innerText = countWords(b.synopsis||"");
-            document.getElementById('edit-prompt-count').innerText = countWords(b.systemPrompt||"");
-            
-            const ms=document.getElementById('model-select-edit-generic'); ms.innerHTML=""; 
-            appState.models.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.text=m.name;ms.appendChild(o)}); 
-            ['title','cheat','char','synopsis'].forEach(k=>{const s=document.getElementById(`model-select-edit-${k}`);if(s)s.innerHTML=ms.innerHTML;});
-        }
-
-        // --- 3. Navigation Actions ---
-        function goHome() { navigateTo(new URLSearchParams()); }
-        function openBookOverview(id) { const p = new URLSearchParams(); p.set('book', id); navigateTo(p); }
-        function goBookOverview() { const p = new URLSearchParams(); p.set('book', appState.activeBookId); navigateTo(p); }
-        function openVolume(volId) { const p = new URLSearchParams(); p.set('book', appState.activeBookId); p.set('vol', volId); navigateTo(p); }
-        function openEditor(chId) { if(chId) appState.currentChapterId = chId; const p = new URLSearchParams(); p.set('book', appState.activeBookId); p.set('vol', appState.activeVolumeId); p.set('ch', appState.currentChapterId); navigateTo(p); }
-        function openBookSettings() { const p = new URLSearchParams(); p.set('book', appState.activeBookId); p.set('view', 'edit'); navigateTo(p); }
-        function startNewBook() { const p = new URLSearchParams(); p.set('view', 'create'); navigateTo(p); ['create-title','create-cheat','create-char','create-synopsis','create-system-prompt'].forEach(id=>document.getElementById(id).value=''); }
-        function saveAndExitEditor() { autoSaveContent(); const p = new URLSearchParams(); p.set('book', appState.activeBookId); p.set('vol', appState.activeVolumeId); navigateTo(p); }
-
-        // --- 4. Data Recovery Logic ---
-        function loadState() {
-            const currentKey = 'ai_novel_v6_17'; // New clean key
-            const saved = localStorage.getItem(currentKey);
-            
-            if (saved) { 
-                appState = JSON.parse(saved); 
-            } else {
-                // Recover from recent chaotic versions + stable 6.15/16
-                const historyKeys = [
-                    'ai_novel_v7_4', 'ai_novel_v7_3', 'ai_novel_v7_2', 'ai_novel_v7_1', 
-                    'ai_novel_v6_16', 'ai_novel_v6_15', 'ai_novel_v6_14', 
-                    'ai_novel_v6_13', 'ai_novel_v6_12', 'ai_novel_v6_11', 
-                    'ai_novel_v6_10'
-                ];
-                let found = null;
-                for (let key of historyKeys) {
-                    const d = localStorage.getItem(key);
-                    if (d) { try{ found = JSON.parse(d); break; }catch(e){} }
-                }
+            <div class="p-10 max-w-6xl mx-auto w-full">
+                <div class="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-1 h-6 bg-orange-500 rounded-full"></div>
+                            <h3 class="text-lg font-bold text-gray-800">本卷大纲</h3>
+                        </div>
+                        <span id="vol-outline-save-status" class="text-xs text-green-600 opacity-0 transition-opacity font-bold"><i class="fas fa-check"></i> 已保存</span>
+                    </div>
+                    <textarea id="current-volume-outline" class="w-full h-24 bg-gray-50 rounded-xl p-4 text-sm text-gray-700 leading-relaxed outline-none focus:ring-2 ring-orange-100 transition resize-none" oninput="autoSaveVolumeOutline();updateWordCount(this,'vol-outline-count')"></textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1"><span id="vol-outline-count">0</span> 字</div>
+                </div>
                 
-                if (found) {
-                    appState = found;
-                    if(!appState.models) appState.models=[];
-                    if(!appState.books) appState.books=[];
-                    // Repair fields for context
-                    appState.books.forEach(b => {
-                        if (!b.charInfo) b.charInfo = "（未设置，请编辑补充）";
-                        if (!b.systemPrompt) b.systemPrompt = "";
-                    });
-                    saveState();
-                    alert("数据已从历史版本恢复！");
-                }
-            }
-            if(!appState.models) appState.models=[]; if(!appState.books) appState.books=[];
-        }
+                <!-- 固定在顶部的章节操作区 - 固定在卷标题下方 -->
+                <div id="chapter-header-sticky" class="sticky top-[73px] bg-white z-10 pb-4 border-b border-gray-100 mb-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-800 text-lg">章节列表 (<span id="chapter-count">0</span>)</h3>
+                        <div class="flex gap-2">
+                            <select id="model-select-chapters" class="text-xs border rounded h-8 px-2"></select>
+                            <button onclick="parseChaptersFromOutline()" class="bg-green-50 text-green-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-green-100 transition"><i class="fas fa-file-import mr-1"></i>解析大纲</button>
+                            <button onclick="aiAddNextChapter()" class="bg-orange-50 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-100 transition"><i class="fas fa-plus-circle mr-1"></i>续一章</button>
+                            <button onclick="aiGenerateChapters()" class="bg-orange-100 text-orange-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-orange-200 transition"><i class="fas fa-magic mr-1"></i>AI填充</button>
+                        </div>
+                    </div>
+                    <div id="batch-delete-bar" class="hidden bg-red-50 border border-red-200 rounded-lg p-3 mb-4 flex justify-between items-center">
+                        <span class="text-sm text-red-600"><span id="selected-count">0</span> 章已选中</span>
+                        <div class="flex gap-2">
+                            <button onclick="selectAllChapters()" class="text-xs text-orange-600 px-3 py-1.5 rounded border border-orange-200 hover:bg-orange-50">全选</button>
+                            <button onclick="cancelBatchDelete()" class="text-xs text-gray-600 px-3 py-1.5 rounded border hover:bg-gray-50">取消</button>
+                            <button onclick="confirmBatchDelete()" class="text-xs text-white bg-red-500 px-3 py-1.5 rounded hover:bg-red-600">删除选中</button>
+                        </div>
+                    </div>
+                    <div id="batch-generate-bar" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <span class="text-sm text-blue-600"><span id="selected-generate-count">0</span> 章已选中</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-gray-600">每章字数:</span>
+                                <input type="number" id="batch-word-goal" value="2500" min="500" max="5000" step="100" class="w-20 text-xs text-center border border-blue-200 rounded px-2 py-1 outline-none focus:border-blue-400">
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="selectAllChapters()" class="text-xs text-orange-600 px-3 py-1.5 rounded border border-orange-200 hover:bg-orange-50">全选</button>
+                            <button onclick="cancelBatchGenerate()" class="text-xs text-gray-600 px-3 py-1.5 rounded border hover:bg-gray-50">取消</button>
+                            <button onclick="startBatchGenerate()" class="text-xs text-white bg-blue-500 px-3 py-1.5 rounded hover:bg-blue-600">开始生成</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="toggleBatchGenerateMode()" id="btn-batch-generate" class="text-xs text-blue-500 px-3 py-1.5 rounded hover:bg-blue-50 transition"><i class="fas fa-magic mr-1"></i>批量生成</button>
+                        <button onclick="toggleBatchDeleteMode()" id="btn-batch-delete" class="text-xs text-red-400 px-3 py-1.5 rounded hover:bg-red-50 transition"><i class="fas fa-trash-alt mr-1"></i>批量删除</button>
+                    </div>
+                </div>
+                <div id="chapter-list" class="space-y-3"></div>
+            </div>
+        </div>
 
-        function saveState() { localStorage.setItem('ai_novel_v6_17', JSON.stringify(appState)); }
+        <div id="view-editor" class="page-view">
+            <div class="editor-paper-container">
+                <div class="editor-paper">
+                    <div class="editor-header">
+                        <input type="text" id="editor-chapter-title" placeholder="输入章节标题..." oninput="updateChapterTitle()">
+                    </div>
+                    <div id="editor-content" contenteditable="true" placeholder="在此开始创作..." oninput="onEditorInput()"></div>
+                </div>
+            </div>
+            
+            <div class="editor-right-panel">
+                <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                    <span class="font-bold text-gray-700 text-xs uppercase tracking-wide">写作工具</span>
+                    <button onclick="saveAndExitEditor()" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-lg"></i></button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-5 space-y-6">
+                    <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs text-gray-400">字数统计</span>
+                            <span class="text-lg font-bold text-gray-800" id="editor-word-count">0</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-400">目标字数</span>
+                            <input type="number" id="input-word-goal" value="2500" class="w-16 text-xs text-right border-b border-gray-200 outline-none font-bold text-gray-600 focus:border-orange-400">
+                        </div>
+                    </div>
 
-        // --- 5. AI Context & Logic (FIXED) ---
-        function aiWriteContent() {
-            const b = getActiveBook();
-            const v = b.volumes.find(x=>x.id===appState.activeVolumeId);
-            const c = v.chapters.find(x=>x.id===appState.currentChapterId);
-            const ed = document.getElementById('editor-content');
-            const wordGoal = parseInt(document.getElementById('input-word-goal').value) || 2500;
-            
-            // 获取当前章节在卷中的索引
-            const chapterIndex = v.chapters.findIndex(x=>x.id===appState.currentChapterId);
-            
-            // 获取前3章的内容摘要（每章取最后800字作为上下文）
-            let prevContext = '';
-            for(let i = Math.max(0, chapterIndex - 3); i < chapterIndex; i++) {
-                const prevChapter = v.chapters[i];
-                if(prevChapter.content && prevChapter.content.length > 0) {
-                    const summary = prevChapter.content.slice(-800);
-                    prevContext += `【${prevChapter.title}片段】${summary}\n\n`;
-                }
-            }
-            
-            // 计算当前已有字数
-            const currentWords = ed.innerText.length;
-            const remainingWords = Math.max(wordGoal - currentWords, 500);
-            
-            const sys = `你是专业网文作家，续写小说正文。
+                    <div class="bg-orange-50/50 border border-orange-100 rounded-xl p-4 flex flex-col gap-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-orange-800 uppercase">上下文</span>
+                            <button onclick="document.getElementById('drawer-volume-outline').classList.toggle('hidden')" class="text-[10px] text-orange-600 hover:underline">卷大纲</button>
+                        </div>
+                        <div id="drawer-volume-outline" class="text-xs text-gray-600 bg-white p-3 rounded-lg hidden leading-relaxed max-h-40 overflow-y-auto border border-orange-100 shadow-sm"></div>
+                        
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold text-orange-800">本章细纲</span>
+                                <button onclick="saveCurrentOutline()" class="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded hover:bg-orange-200 transition">保存</button>
+                            </div>
+                            <textarea id="editor-outline-view" class="w-full h-32 bg-white text-sm text-gray-700 border border-orange-100 rounded-lg p-3 outline-none resize-none focus:ring-2 ring-orange-100 transition" placeholder="本章剧情点..." oninput="updateWordCount(this,'editor-outline-count')"></textarea>
+                            <div class="text-right text-xs text-gray-400 mt-1"><span id="editor-outline-count">0</span> 字</div>
+                        </div>
+                    </div>
 
-【作品信息】
-书名：${b.title}
-类型：${b.genre}
-金手指：${b.cheat}
-主角：${b.charInfo}
-风格：${b.systemPrompt}
-本卷大纲：${v.outline}
-本章大纲：${c.outline}
+                    <div class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm space-y-3">
+                        <div class="text-xs font-bold text-gray-400 uppercase">AI 助手</div>
+                        <select id="model-select-writer" class="w-full text-xs border border-gray-200 rounded-lg px-2 py-2 bg-gray-50 outline-none"></select>
+                        <button onclick="aiWriteContent()" class="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white py-2.5 rounded-lg font-bold shadow-md hover:shadow-lg hover:scale-[1.02] transition transform flex items-center justify-center gap-2">
+                            <i class="fas fa-pen-fancy"></i> 智能续写
+                        </button>
+                    </div>
+                    
+                    <button onclick="showCustomPromptModal()" class="w-full bg-orange-50 text-orange-700 py-3 rounded-lg text-sm font-bold">AI 润色 / 自定义指令</button>
+                    <button onclick="copyContent()" class="w-full border border-gray-200 text-gray-500 py-2 rounded-lg text-xs font-bold hover:bg-gray-50 hover:text-gray-800 transition">复制正文</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-【字数控制】
-当前章节已有${currentWords}字，目标总字数${wordGoal}字。
-本次续写${remainingWords}字左右（允许±10%浮动）。
-写到${remainingWords}字附近找个合适的停顿点结束。
+<div id="modal-edit-book" class="hidden fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white w-full max-w-5xl h-[85vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden transform transition-all">
+        <div class="px-8 py-5 border-b flex justify-between items-center bg-gray-50">
+            <h3 class="text-xl font-bold text-gray-800">编辑作品设定</h3>
+            <button onclick="closeBookSettings()" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-8">
+            <div class="grid grid-cols-12 gap-10">
+                <div class="col-span-5 space-y-6">
+                    <div class="design-input-group">
+                        <label class="design-label">核心受众</label>
+                        <div class="flex gap-3">
+                            <label class="flex-1 border-2 border-gray-100 rounded-xl p-3 text-center cursor-pointer hover:border-orange-200 transition has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                                <input type="radio" name="edit-audience" value="男频" class="hidden">
+                                <div class="text-sm font-bold text-gray-700">👦 男频</div>
+                            </label>
+                            <label class="flex-1 border-2 border-gray-100 rounded-xl p-3 text-center cursor-pointer hover:border-orange-200 transition has-[:checked]:border-orange-500 has-[:checked]:bg-orange-50">
+                                <input type="radio" name="edit-audience" value="女频" class="hidden">
+                                <div class="text-sm font-bold text-gray-700">👧 女频</div>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="design-input-group">
+                        <label class="design-label">作品类型</label>
+                        <div class="flex flex-wrap gap-2" id="edit-genre-container"></div>
+                    </div>
+                    <div class="design-input-group">
+                        <label class="design-label">篇幅规划</label>
+                        <div class="flex gap-4">
+                            <div class="flex-1"><div class="text-xs text-gray-400 mb-1">预计卷数</div><input type="number" id="edit-total-volumes" class="design-input text-center font-bold"></div>
+                            <div class="flex-1"><div class="text-xs text-gray-400 mb-1">每卷章数</div><input type="number" id="edit-chapters-per-vol" class="design-input text-center font-bold"></div>
+                        </div>
+                    </div>
+                    <div class="design-input-group pt-4">
+                        <label class="design-label">书名</label>
+                        <input id="edit-title" class="design-input text-2xl font-bold">
+                    </div>
+                </div>
+                
+                <div class="col-span-7 space-y-6">
+                    <div class="design-input-group">
+                        <label class="design-label">金手指 / 核心梗 <div class="flex gap-1"><select id="model-select-edit-cheat" class="text-[10px] border rounded"></select><button onclick="aiHelp('cheat','edit')" class="btn-ai-mini">AI重写</button></div></label>
+                        <textarea id="edit-cheat" rows="2" class="design-textarea" oninput="updateWordCount(this,'edit-cheat-count')"></textarea>
+                        <div class="text-right text-xs text-gray-400 mt-1"><span id="edit-cheat-count">0</span> 字</div>
+                    </div>
+                    <div class="design-input-group">
+                        <label class="design-label">主角人设 <div class="flex gap-1"><select id="model-select-edit-char" class="text-[10px] border rounded"></select><button onclick="aiHelp('char','edit')" class="btn-ai-mini">AI重写</button></div></label>
+                        <textarea id="edit-char" rows="3" class="design-textarea" oninput="updateWordCount(this,'edit-char-count')"></textarea>
+                        <div class="text-right text-xs text-gray-400 mt-1"><span id="edit-char-count">0</span> 字</div>
+                    </div>
+                    <div class="design-input-group">
+                        <label class="design-label">全书简介 <div class="flex gap-1"><select id="model-select-edit-synopsis" class="text-[10px] border rounded"></select><button onclick="aiHelp('synopsis','edit')" class="btn-ai-mini">AI重写</button></div></label>
+                        <textarea id="edit-synopsis" rows="5" class="design-textarea" oninput="updateWordCount(this,'edit-synopsis-count')"></textarea>
+                        <div class="text-right text-xs text-gray-400 mt-1"><span id="edit-synopsis-count">0</span> 字</div>
+                    </div>
+                    <div class="design-input-group">
+                        <label class="design-label text-blue-600">AI 风格指令</label>
+                        <textarea id="edit-system-prompt" rows="2" class="design-textarea bg-blue-50 border-blue-100 text-blue-900 focus:bg-white" oninput="updateWordCount(this,'edit-prompt-count')"></textarea>
+                        <div class="text-right text-xs text-gray-400 mt-1"><span id="edit-prompt-count">0</span> 字</div>
+                    </div>
+                </div>
+            </div>
+            <select id="model-select-edit-generic" class="hidden"></select>
+            <select id="model-select-edit-title" class="hidden"></select>
+        </div>
+        <div class="p-6 border-t bg-gray-50 flex justify-end">
+            <button onclick="saveBookSettings()" class="bg-orange-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:bg-orange-600 hover:scale-105 transition transform">保存修改</button>
+        </div>
+    </div>
+</div>
 
-【写作要求】
-1. 直接续写，禁止开场白、解释、总结、markdown
-2. 保持人物名称一致，不要改前文已有的人名绰号
-3. 细腻描写，对话、心理、动作、环境结合
-4. 控制节奏，不要为了凑字数而啰嗦，也不要为了省字数而跳跃`;
-            
-            let usr = '';
-            if(prevContext) {
-                usr += `前文回顾：\n${prevContext}\n`;
-            }
-            usr += `当前章节正文：\n${ed.innerText.slice(-500)}\n\n（直接续写，不要重复，保持人物名称一致）`;
+<div id="modal-settings" class="hidden fixed inset-0 bg-black/60 z-[100] flex items-center justify-center backdrop-blur-sm">
+    <div class="bg-white w-[500px] rounded-2xl shadow-2xl flex flex-col max-h-[80vh] overflow-hidden">
+        <div class="p-5 border-b flex justify-between items-center bg-gray-50">
+            <h3 class="font-bold text-gray-800">设置与数据</h3>
+            <button onclick="closeSettings()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-8">
+            <div>
+                <h4 class="text-xs font-bold text-gray-400 uppercase mb-3">数据管理</h4>
+                <div class="flex gap-3">
+                    <button onclick="exportData()" class="flex-1 bg-orange-500 text-white py-2.5 rounded-lg text-sm font-bold hover:bg-orange-600 transition"><i class="fas fa-download mr-2"></i>备份数据</button>
+                    <button onclick="triggerImport()" class="flex-1 bg-orange-400 text-white py-2.5 rounded-lg text-sm font-bold hover:bg-orange-500 transition"><i class="fas fa-upload mr-2"></i>恢复数据</button>
+                    <input type="file" id="import-file" class="hidden" accept=".json" onchange="handleFileImport(event)">
+                </div>
+            </div>
+            <div>
+                <h4 class="text-xs font-bold text-gray-400 uppercase mb-3">模型配置</h4>
+                <div id="model-list" class="space-y-2 mb-4 max-h-32 overflow-y-auto"></div>
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-3">
+                    <input id="setting-name" class="design-input bg-transparent" placeholder="模型名称 (如: GPT-4)">
+                    <input id="setting-key" type="password" class="design-input bg-transparent" placeholder="API 密钥 (sk-...)">
+                    <div class="flex gap-2">
+                        <input id="setting-url" class="design-input bg-transparent text-xs" placeholder="https://api.openai.com/v1">
+                        <input id="setting-model" class="design-input bg-transparent text-xs" placeholder="gpt-4o-mini">
+                    </div>
+                    <button onclick="saveModelConfig()" class="w-full bg-orange-500 text-white py-2 rounded-lg text-sm font-bold mt-2">添加配置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-            const sp = document.createElement('span'); sp.className="typing-cursor text-gray-600"; ed.appendChild(sp);
-            streamAI(usr, sys, document.getElementById('model-select-writer').value, (c)=>{
-                sp.innerHTML = (sp.innerText + c).replace(/\n/g,'<br>'); 
-                const s = document.querySelector('#view-editor .scroll-content'); s.scrollTop = s.scrollHeight;
-                onEditorInput();
-            }, ()=>{ sp.classList.remove('typing-cursor'); autoSaveContent(); });
-        }
+<div id="stream-overlay" class="hidden fixed inset-x-0 bottom-10 z-[200] flex justify-center pointer-events-none">
+    <div class="bg-gray-900/90 backdrop-blur text-white shadow-2xl rounded-full px-8 py-4 flex items-center gap-6 pointer-events-auto border border-gray-700">
+        <div class="flex items-center gap-3"><div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div><span class="text-sm font-bold font-mono tracking-wider">AI 生成中...</span></div>
+        <button onclick="stopStream()" class="text-xs bg-red-500/20 text-red-300 hover:bg-red-600 hover:text-white px-4 py-1.5 rounded-full border border-red-500/30 transition">停止</button>
+    </div>
+</div>
 
-        // --- Other Standard Helpers ---
-        function countWords(s) { return s ? s.replace(/\s+/g, '').length : 0; }
-        function updateWordCount(el, countId) { document.getElementById(countId).innerText = countWords(el.value); }
-        function getBookTotalWords(b) { if(!b.volumes) return 0; return b.volumes.reduce((a,v)=>a+getVolumeTotalWords(v),0); }
-        function getVolumeTotalWords(v) { if(!v.chapters) return 0; return v.chapters.reduce((a,c)=>a+countWords(c.content),0); }
-        function getActiveBook() { return appState.books.find(b => b.id === appState.activeBookId); }
-        function renderBookList() { document.getElementById('book-list').innerHTML = appState.books.map(b => `<div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 relative group"><div onclick="openBookOverview(${b.id})" class="cursor-pointer"><div class="flex justify-between items-start list-item-content"><div><h4 class="font-bold text-gray-800 text-base mb-1">${b.title}</h4><span class="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">${getBookTotalWords(b)}字</span></div></div><p class="text-xs text-gray-400 line-clamp-2 mt-2">${b.synopsis}</p></div><button onclick="deleteBook(${b.id}, event)" class="absolute top-4 right-4 text-gray-300 hover:text-red-500 p-2"><i class="fas fa-trash-alt"></i></button></div>`).reverse().join(''); document.getElementById('total-books').innerText=appState.books.length; }
-        function renderVolumeList() { document.getElementById('volume-list').innerHTML = getActiveBook().volumes.map(v => `<div class="bg-white p-3 rounded-lg border border-gray-200 shadow-sm mb-2 group relative"><div onclick="openVolume(${v.id})" class="cursor-pointer list-item-content pr-8"><div class="font-bold text-gray-800 mb-1">${v.title}</div><p class="text-xs text-gray-400 line-clamp-2 mb-2">${v.outline}</p><div class="flex items-center gap-3"><span class="text-[10px] text-gray-400">${getVolumeTotalWords(v)} 字</span><span class="text-xs bg-gray-100 text-gray-500 px-2 rounded">${v.chapters.length} 章</span></div></div><button onclick="deleteVolume(${v.id}, event)" class="absolute right-2 top-3 text-gray-300 hover:text-red-500 p-2"><i class="fas fa-trash-alt"></i></button></div>`).join(''); }
-        function renderChapterList() { const v = getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId); document.getElementById('chapter-list').innerHTML = v.chapters.map((c, index) => { const words = countWords(c.content); const status = words > 50 ? `<span class="badge-status badge-green">已写 ${words}字</span>` : `<span class="badge-status badge-gray">未完成</span>`; const isSelected = selectedChapterIds.includes(c.id); const checkbox = batchDeleteMode ? `<input type="checkbox" ${isSelected ? 'checked' : ''} onclick="toggleChapterSelect(${c.id}, event)" class="mr-2 w-4 h-4 accent-orange-500">` : ''; const clickAction = batchDeleteMode ? `toggleChapterSelect(${c.id}, event)` : `openEditor(${c.id})`; return `<div class="bg-white p-3 rounded-lg border ${isSelected ? 'border-red-400 bg-red-50' : 'border-gray-200'} mb-2 relative group"><div onclick="${clickAction}" class="flex-1 cursor-pointer list-item-content flex items-start">${checkbox}<div class="flex-1"><div class="flex justify-between items-center mb-1"><span class="font-bold text-gray-700 text-sm"><span class="text-orange-500 mr-1">第${index+1}章</span>${c.title}</span></div><p class="text-xs text-gray-400 truncate mb-1">${c.outline}</p>${status}</div></div>${!batchDeleteMode ? `<button onclick="deleteChapter(${c.id}, event)" class="absolute right-2 top-2 text-gray-300 hover:text-red-500 p-2"><i class="fas fa-trash-alt"></i></button>` : ''}</div>`; }).join(''); document.getElementById('chapter-count').innerText = v.chapters.length; }
-        
-        function renderGenres(ctx='create') { document.getElementById(`${ctx}-genre-container`).innerHTML = genres.map(g => `<label class="tag-item"><input type="radio" name="${ctx}-genre" value="${g}" ${g==='玄幻'?'checked':''}> ${g}</label>`).join(''); }
-        function initModelSelects() { ['create-title','create-cheat','create-char','create-synopsis','edit-title','edit-cheat','edit-char','edit-synopsis','total','volumes','chapters','writer'].forEach(k => fillSelect(`model-select-${k}`)); fillSelect('model-select-edit-generic'); }
-        function fillSelect(id) { const e=document.getElementById(id); if(!e)return; e.innerHTML=appState.models.length?'':'<option>无模型</option>'; appState.models.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.text=m.name;e.appendChild(o)}); }
-        function saveBookSettings() { const b=getActiveBook(); b.audience=document.querySelector('input[name="edit-audience"]:checked').value; b.genre=b.audience+" "+document.querySelector('input[name="edit-genre"]:checked').value; b.title=document.getElementById('edit-title').value; b.totalVolCount=document.getElementById('edit-total-volumes').value; b.chaptersPerVol=document.getElementById('edit-chapters-per-vol').value; b.cheat=document.getElementById('edit-cheat').value; b.charInfo=document.getElementById('edit-char').value; b.synopsis=document.getElementById('edit-synopsis').value; b.systemPrompt=document.getElementById('edit-system-prompt').value; saveState(); goBookOverview(); alert("设定已更新"); }
-        function submitCreation() { const title=document.getElementById('create-title').value.trim(); const synopsis=document.getElementById('create-synopsis').value.trim(); if(!title||!synopsis) return alert("请填写完整"); const newBook={id:Date.now(), title, cheat:document.getElementById('create-cheat').value, charInfo:document.getElementById('create-char').value, synopsis, systemPrompt:document.getElementById('create-system-prompt').value, totalVolCount:document.getElementById('create-total-volumes').value, chaptersPerVol:document.getElementById('create-chapters-per-vol').value, genre:document.querySelector('input[name="create-audience"]:checked').value+" "+(document.querySelector('input[name="create-genre"]:checked')?.value||""), audience:document.querySelector('input[name="create-audience"]:checked').value, totalOutline:'', volumes:[]}; appState.books.push(newBook); appState.activeBookId=newBook.id; saveState(); const p = new URLSearchParams(); p.set('book', newBook.id); navigateTo(p); }
-        function deleteBook(id, e) { e.stopPropagation(); if(confirm("删除？")) { appState.books=appState.books.filter(b=>b.id!==id); saveState(); renderBookList(); } }
-        function deleteVolume(id, e) { e.stopPropagation(); if(confirm("删除？")) { const b=getActiveBook(); b.volumes=b.volumes.filter(v=>v.id!==id); saveState(); renderVolumeList(); } }
-        function deleteChapter(id, e) { e.stopPropagation(); if(confirm("删除？")) { const v=getActiveBook().volumes.find(x=>x.id===appState.activeVolumeId); v.chapters=v.chapters.filter(c=>c.id!==id); saveState(); renderChapterList(); } }
-        
-        // 批量删除功能
-        let batchDeleteMode = false;
-        let selectedChapterIds = [];
-        function toggleBatchDeleteMode() {
-            batchDeleteMode = !batchDeleteMode;
-            selectedChapterIds = [];
-            document.getElementById('batch-delete-bar').classList.toggle('hidden', !batchDeleteMode);
-            document.getElementById('btn-batch-delete').classList.toggle('hidden', batchDeleteMode);
-            renderChapterList();
-        }
-        function cancelBatchDelete() { toggleBatchDeleteMode(); }
-        function toggleChapterSelect(id, e) {
-            e.stopPropagation();
-            if (selectedChapterIds.includes(id)) {
-                selectedChapterIds = selectedChapterIds.filter(x => x !== id);
-            } else {
-                selectedChapterIds.push(id);
-            }
-            document.getElementById('selected-count').innerText = selectedChapterIds.length;
-            renderChapterList();
-        }
-        function selectAllChapters() {
-            const v = getActiveBook().volumes.find(x => x.id === appState.activeVolumeId);
-            selectedChapterIds = v.chapters.map(c => c.id);
-            document.getElementById('selected-count').innerText = selectedChapterIds.length;
-            renderChapterList();
-        }
-        function confirmBatchDelete() {
-            if (selectedChapterIds.length === 0) return alert("请先选择章节");
-            if (!confirm(`确定删除 ${selectedChapterIds.length} 章？`)) return;
-            const v = getActiveBook().volumes.find(x => x.id === appState.activeVolumeId);
-            v.chapters = v.chapters.filter(c => !selectedChapterIds.includes(c.id));
-            saveState();
-            toggleBatchDeleteMode();
-        }
-        
-        function saveTotalOutline() { getActiveBook().totalOutline = document.getElementById('total-outline-input').value; saveState(); alert("已保存"); }
-        function onEditorInput() { autoSaveContent(); document.getElementById('editor-word-count').innerText = countWords(document.getElementById('editor-content').innerText) + " 字"; }
-        function copyContent() { navigator.clipboard.writeText(document.getElementById('editor-content').innerText).then(()=>alert("已复制")); }
-        function saveAndExitEditor() { autoSaveContent(); const p = new URLSearchParams(); p.set('book', appState.activeBookId); p.set('vol', appState.activeVolumeId); navigateTo(p); }
-        function autoSaveContent() { getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId).chapters.find(c=>c.id===appState.currentChapterId).content = document.getElementById('editor-content').innerHTML; saveState(); }
-        function saveCurrentOutline() { getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId).chapters.find(c=>c.id===appState.currentChapterId).outline = document.getElementById('editor-outline-view').value; saveState(); alert("大纲更新"); }
-        function addVolume() { getActiveBook().volumes.push({id:Date.now(), title:'新卷', outline:'', chapters:[]}); saveState(); renderVolumeList(); }
-        function addChapter() { getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId).chapters.push({id:Date.now(), title:'新章', outline:'', content:''}); saveState(); renderChapterList(); }
-        function toggleOutlineDrawer() { const d = document.getElementById('outline-drawer'); d.classList.toggle('hidden'); if(!d.classList.contains('hidden')) { const v = getActiveBook().volumes.find(x=>x.id===appState.activeVolumeId); document.getElementById('drawer-volume-outline').innerText = v.outline || "暂无卷大纲"; const c = v.chapters.find(x=>x.id===appState.currentChapterId); document.getElementById('editor-outline-view').value = c.outline||""; document.getElementById('editor-outline-count').innerText = countWords(c.outline||""); } }
-        function openSettings() { document.getElementById('modal-settings').classList.remove('hidden'); renderModelList(); }
-        function closeSettings() { document.getElementById('modal-settings').classList.add('hidden'); initModelSelects(); }
-        function renderModelList() { document.getElementById('model-list').innerHTML = appState.models.map(m=>`<div class="bg-white p-3 rounded-lg border mb-2"><div class="flex justify-between items-center mb-2"><span class="font-bold text-sm">${m.name}</span><div class="flex gap-2"><button onclick="copyModel('${m.id}')" class="text-xs text-orange-500">复制</button><button onclick="deleteModel('${m.id}')" class="text-xs text-red-500">删除</button></div></div><div class="space-y-2 text-xs"><input class="w-full border p-1.5 rounded" value="${m.name}" onchange="updateModel('${m.id}','name',this.value)" placeholder="名称"><input type="password" class="w-full border p-1.5 rounded" value="${m.key}" onchange="updateModel('${m.id}','key',this.value)" placeholder="API Key"><input class="w-full border p-1.5 rounded" value="${m.url}" onchange="updateModel('${m.id}','url',this.value)" placeholder="API地址"><input class="w-full border p-1.5 rounded" value="${m.modelName}" onchange="updateModel('${m.id}','modelName',this.value)" placeholder="模型ID"></div></div>`).join(''); }
-        function updateModel(id, field, value) { const m = appState.models.find(x=>x.id===id); if(m) { m[field] = value; saveState(); } }
-        function copyModel(id) { const m = appState.models.find(x=>x.id===id); if(m) { appState.models.push({id:'m_'+Date.now(), name:m.name+'_copy', key:m.key, url:m.url, modelName:m.modelName}); saveState(); renderModelList(); } }
-        function saveModelConfig() { const n=document.getElementById('setting-name').value, k=document.getElementById('setting-key').value, u=document.getElementById('setting-url').value, m=document.getElementById('setting-model').value; if(n&&k){ appState.models.push({id:'m_'+Date.now(), name:n, key:k, url:u||'https://api.openai.com/v1', modelName:m||'gpt-4o-mini'}); saveState(); renderModelList(); document.getElementById('setting-name').value=''; document.getElementById('setting-key').value=''; document.getElementById('setting-url').value=''; document.getElementById('setting-model').value=''; } else { alert('请填写名称和API Key'); } }
-        function deleteModel(id) { if(confirm("删除模型？")) { appState.models=appState.models.filter(m=>m.id!==id); saveState(); renderModelList(); } }
-        function exportData() { const blob = new Blob([JSON.stringify(appState)], {type: "application/json"}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `novel_backup_${Date.now()}.json`; a.click(); }
-        function triggerImport() { document.getElementById('import-file').click(); }
-        function handleFileImport(e) { const r = new FileReader(); r.onload = (ev) => { try { appState = JSON.parse(ev.target.result); saveState(); location.reload(); } catch(err){alert("失败");} }; r.readAsText(e.target.files[0]); }
-        let volSaveTimeout; function autoSaveVolumeOutline() { document.getElementById('vol-outline-save-status').classList.remove('opacity-0'); document.getElementById('vol-outline-save-status').innerText = "保存中..."; clearTimeout(volSaveTimeout); volSaveTimeout = setTimeout(() => { const b = getActiveBook(); const v = b.volumes.find(vol => vol.id === appState.activeVolumeId); v.outline = document.getElementById('current-volume-outline').value; saveState(); document.getElementById('vol-outline-save-status').innerText = "已保存"; setTimeout(() => document.getElementById('vol-outline-save-status').classList.add('opacity-0'), 1000); }, 800); }
-        async function streamAI(prompt, systemPrompt, modelId, onChunk, onDone) { const m = appState.models.find(x => x.id === modelId); if(!m) return alert("请配置模型"); document.getElementById('stream-overlay').classList.remove('hidden'); abortController = new AbortController(); try { const res = await fetch(`${m.url.replace(/\/$/, "")}/chat/completions`, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${m.key}`}, body:JSON.stringify({model:m.modelName, messages:[{role:"system",content:systemPrompt},{role:"user",content:prompt}], temperature:0.7, stream:true}), signal:abortController.signal }); const reader = res.body.getReader(); const decoder = new TextDecoder(); let fullText=""; while(true) { const {done, value} = await reader.read(); if(done) break; const lines = decoder.decode(value, {stream:true}).split('\n'); for(const line of lines) { if(line.startsWith('data: ')) { const jsonStr = line.slice(6); if(jsonStr==='[DONE]') return; try { const t = JSON.parse(jsonStr).choices[0].delta.content||""; fullText+=t; onChunk(t, fullText); } catch(e){} } } } if(onDone) onDone(fullText); } catch(e){ if(e.name!=='AbortError') alert(e.message); } finally { document.getElementById('stream-overlay').classList.add('hidden'); abortController=null; } }
-        function stopStream() { if(abortController) abortController.abort(); }
-        function cancelJson() { document.getElementById('json-preview-modal').classList.add('hidden'); }
-        function startJsonStream(prompt, mid, type) { jsonTargetType=type; document.getElementById('json-preview-modal').classList.remove('hidden'); const v = document.getElementById('json-stream-area'); v.value = ""; streamBuffer = ""; streamAI(prompt, "只输出纯JSON数组，禁止任何解释、markdown、代码块。格式：[{...}]", mid, (c)=>{ streamBuffer+=c; v.value+=c; v.scrollTop=v.scrollHeight }, ()=>{ document.getElementById('stream-status').innerText="完成"; }); }
-        function finishJsonGeneration() { try { let jsonStr = document.getElementById('json-stream-area').value; let j = []; const firstBracket = jsonStr.indexOf('['); const lastBracket = jsonStr.lastIndexOf(']'); if (firstBracket !== -1 && lastBracket !== -1 && lastBracket > firstBracket) { let cleanJson = jsonStr.substring(firstBracket, lastBracket + 1); cleanJson = cleanJson.replace(/```json/gi, "").replace(/```/g, "").replace(/，/g, ",").replace(/：/g, ":").replace(/"/g, '"').replace(/"/g, '"').replace(/'/g, "'").replace(/'/g, "'").trim(); cleanJson = cleanJson.replace(/,\s*]/g, ']').replace(/,\s*}/g, '}'); try { j = JSON.parse(cleanJson); } catch(e1) { const items = []; const regex = /\{\s*"title"\s*:\s*"([^"]*?)"\s*,\s*"outline"\s*:\s*"([^"]*?)"\s*\}/g; let match; while ((match = regex.exec(cleanJson)) !== null) { items.push({ title: match[1], outline: match[2] }); } if (items.length > 0) j = items; } } if (j.length === 0) { const textLines = jsonStr.split(/\\n|\n/); textLines.forEach(line => { const chapterMatch = line.match(/第(\d+)章[：:]\s*(.+?)\s*[-–—]\s*(.+)/); if (chapterMatch) { j.push({ title: `第${chapterMatch[1]}章：${chapterMatch[2].trim()}`, outline: chapterMatch[3].trim() }); } else { const simpleMatch = line.match(/第(\d+)章[：:]\s*(.+)/); if (simpleMatch) { j.push({ title: `第${simpleMatch[1]}章`, outline: simpleMatch[2].trim() }); } } }); } if (j.length === 0) { const globalRegex = /第(\d+)章[：:]\s*([^\\n\n第]+?)(?:\s*[-–—]\s*([^\\n\n第]+))?/g; let match; while ((match = globalRegex.exec(jsonStr)) !== null) { j.push({ title: `第${match[1]}章：${(match[2]||'').trim()}`, outline: (match[3] || match[2] || '').trim() }); } } if (j.length === 0) throw new Error("无法解析内容，请检查AI输出格式"); let mappedData = []; j.forEach(item => { const title = item.title || item.chapter_title || "未命名"; const rangeMatch = title.match(/(\d+)\s*[-~至到]\s*(\d+)/); if (jsonTargetType === 'chapter' && rangeMatch) { const start = parseInt(rangeMatch[1]); const end = parseInt(rangeMatch[2]); if (end > start && (end - start) < 100) { for (let k = start; k <= end; k++) { mappedData.push({ title: `第${k}章`, outline: item.outline || item.synopsis || "..." }); } return; } } mappedData.push({ title: title, outline: item.outline || item.synopsis || "..." }); }); if(jsonTargetType==='volume') { if(getActiveBook().volumes.length===0) getActiveBook().volumes=[]; mappedData.forEach((x,i)=>getActiveBook().volumes.push({id:Date.now()+i, title:x.title, outline:x.outline, chapters:[]})); renderVolumeList(); } else { const v=getActiveBook().volumes.find(v=>v.id===appState.activeVolumeId); mappedData.forEach((x,i)=>v.chapters.push({id:Date.now()+i, title:x.title, outline:x.outline, content:''})); renderChapterList(); } saveState(); document.getElementById('json-preview-modal').classList.add('hidden'); alert("成功解析 " + mappedData.length + " 条数据"); } catch(e){ alert("解析失败: " + e.message + "\n\n建议：等AI完全输出后再点确认"); } }
-        function aiHelp(field, context) { let selectId = `model-select-${context}-${field}`; if(context==='edit' && !document.getElementById(selectId)) selectId = 'model-select-edit-generic'; let targetId = `${context}-${field}`; const titleVal = document.getElementById(`${context}-title`).value; const aud = document.querySelector(`input[name="${context}-audience"]:checked`).value; const gen = document.querySelector(`input[name="${context}-genre"]:checked`)?.value || '未分类'; let prompt = ""; const sys = "直接输出内容，禁止开场白、解释、总结、markdown格式。"; if(field === 'title') prompt = `生成书名。受众：${aud}，类型：${gen}。只输出书名本身。`; else if (field === 'cheat') prompt = `设计金手指。书名：${titleVal}，类型：${aud} ${gen}。50字内，只输出金手指内容。`; else if (field === 'char') prompt = `生成主角人设。书名：${titleVal}。100字左右，只输出人设内容。`; else if (field === 'synopsis') prompt = `写简介。书名：${titleVal}，类型：${aud} ${gen}。200字，只输出简介内容。`; const target = document.getElementById(targetId); target.value = ""; streamAI(prompt, sys, document.getElementById(selectId).value, (c) => target.value += c); }
-        function aiGenerateTotalOutline() { const b = getActiveBook(); const el = document.getElementById('total-outline-input'); el.value = ""; const volCount = b.totalVolCount || 5; const chPerVol = b.chaptersPerVol || 20; const p = `《${b.title}》
-简介：${b.synopsis}
-金手指：${b.cheat}
-主角：${b.charInfo}
+<div id="json-preview-modal" class="hidden fixed inset-0 bg-black/60 z-[90] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-2xl rounded-2xl p-6 flex flex-col h-[70vh] shadow-2xl">
+        <h3 class="font-bold text-lg mb-4 text-gray-800">AI 结构化预览</h3>
+        <textarea id="json-stream-area" class="flex-1 bg-gray-900 text-green-400 p-5 rounded-xl text-xs font-mono outline-none resize-none shadow-inner"></textarea>
+        <div class="mt-4 flex justify-end gap-3">
+            <button onclick="cancelJson()" class="text-gray-500 hover:text-gray-700 px-4 font-bold text-sm">取消</button>
+            <button onclick="finishJsonGeneration()" class="bg-orange-500 text-white px-6 py-2 rounded-lg shadow hover:bg-orange-600 font-bold text-sm">确认应用</button>
+        </div>
+    </div>
+</div>
 
-要求：${volCount}卷，每卷${chPerVol}章
+<div id="custom-prompt-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-[150] flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col" style="max-height: 80vh;">
+            <div class="flex justify-between items-center p-4 border-b">
+                <h3 class="font-bold text-gray-800">AI处理</h3>
+                <button onclick="closeCustomPromptModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto">
+                <div class="mb-3">
+                    <label class="text-xs text-gray-600 mb-1 block">快速选择</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setPromptTemplate('polish')" class="text-xs bg-purple-50 text-purple-600 px-3 py-2 rounded-lg hover:bg-purple-100 border border-purple-200">润色优化</button>
+                        <button onclick="setPromptTemplate('expand')" class="text-xs bg-green-50 text-green-600 px-3 py-2 rounded-lg hover:bg-green-100 border border-green-200">扩写细节</button>
+                        <button onclick="setPromptTemplate('simplify')" class="text-xs bg-blue-50 text-blue-600 px-3 py-2 rounded-lg hover:bg-blue-100 border border-blue-200">精简压缩</button>
+                        <button onclick="setPromptTemplate('dialogue')" class="text-xs bg-orange-50 text-orange-600 px-3 py-2 rounded-lg hover:bg-orange-100 border border-orange-200">增加对话</button>
+                        <button onclick="setPromptTemplate('emotion')" class="text-xs bg-pink-50 text-pink-600 px-3 py-2 rounded-lg hover:bg-pink-100 border border-pink-200">强化情感</button>
+                        <button onclick="setPromptTemplate('action')" class="text-xs bg-yellow-50 text-yellow-600 px-3 py-2 rounded-lg hover:bg-yellow-100 border border-yellow-200">增加动作</button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-xs text-gray-600 mb-1 block">自定义指令</label>
+                    <textarea id="custom-prompt-input" class="w-full h-32 text-sm border rounded-lg p-2 resize-none" placeholder="输入你的处理要求，例如：把这段改成第一人称视角"></textarea>
+                </div>
+                <div class="text-xs text-gray-400">
+                    <i class="fas fa-info-circle mr-1"></i>AI会根据你的指令处理当前章节内容
+                </div>
+            </div>
+            <div class="p-4 border-t flex gap-2">
+                <button onclick="closeCustomPromptModal()" class="flex-1 bg-gray-100 text-gray-600 py-2 rounded-lg text-sm">取消</button>
+                <button onclick="executeCustomPrompt()" class="flex-1 bg-blue-500 text-white py-2 rounded-lg text-sm font-medium">执行</button>
+            </div>
+        </div>
+    </div>
 
-格式：
-第一卷：卷名
-（本卷主线）
-第1章：章名 - 剧情
-第2章：章名 - 剧情
-...共${chPerVol}章
-
-第二卷：卷名
-...
-
-写满${volCount}卷，每卷${chPerVol}章。`; streamAI(p, "直接输出大纲内容，禁止任何开场白、解释、总结。严格按格式输出，不遗漏任何一卷一章。", document.getElementById('model-select-total').value, (c)=>el.value+=c, ()=>saveTotalOutline()); }
-        function aiGenerateVolumes() { const o=document.getElementById('total-outline-input').value; if(!o) return alert("请先写大纲"); startJsonStream(`拆解分卷。大纲：${o}\n输出JSON：[{"title":"卷名","outline":"大纲"}]`, document.getElementById('model-select-volumes').value, 'volume'); }
-        function aiAddNextVolume() { const currentOutline = document.getElementById('total-outline-input').value; const b = getActiveBook(); if(!currentOutline) return alert("请先填写总大纲"); const prevVolumes = b.volumes.map(v => v.title).join('\n'); const prompt = `续写下一卷。总大纲：${currentOutline}\n已有卷：${prevVolumes}\n输出JSON：[{"title":"卷名","outline":"大纲"}]`; startJsonStream(prompt, document.getElementById('model-select-volumes').value, 'volume'); }
-        function parseChaptersFromOutline() {
-            const b = getActiveBook();
-            const v = b.volumes.find(v => v.id === appState.activeVolumeId);
-            if(!v.outline || v.outline.length < 10) return alert("❌ 本卷大纲为空，请先填写大纲！");
-            
-            // 解析大纲中的章节信息，支持多种格式
-            const lines = v.outline.split('\n');
-            const chapters = [];
-            
-            for(const line of lines) {
-                // 格式1: 第X章：章名 - 大纲内容
-                // 格式2: 第X章 章名 - 大纲内容
-                // 格式3: 第X章：章名 — 大纲内容
-                const match = line.match(/第(\d+)章[：:\s]+(.+?)\s*[-–—]\s*(.+)/);
-                if(match) {
-                    chapters.push({
-                        title: `第${match[1]}章：${match[2].trim()}`,
-                        outline: match[3].trim()
-                    });
-                    continue;
-                }
-                // 格式4: 第X章：章名（没有大纲）
-                const match2 = line.match(/第(\d+)章[：:\s]+(.+)/);
-                if(match2 && !match) {
-                    chapters.push({
-                        title: `第${match2[1]}章：${match2[2].trim()}`,
-                        outline: ''
-                    });
-                }
-            }
-            
-            if(chapters.length === 0) {
-                return alert("❌ 未能从大纲中解析出章节！\n\n请确保大纲格式为：\n第X章：章名 - 大纲内容\n\n例如：\n第61章：水塔共和国 - 2001年新世纪，水塔只剩李建国和几个老人。");
-            }
-            
-            if(!confirm(`从大纲中解析出 ${chapters.length} 章，是否导入？\n\n前3章预览：\n${chapters.slice(0,3).map(c=>c.title).join('\n')}`)) return;
-            
-            // 添加到当前卷
-            chapters.forEach((c, i) => {
-                v.chapters.push({
-                    id: Date.now() + i,
-                    title: c.title,
-                    outline: c.outline,
-                    content: ''
-                });
-            });
-            
-            saveState();
-            renderChapterList();
-            alert(`✅ 成功导入 ${chapters.length} 章！`);
-        }
-        function aiAddNextChapter() { const b = getActiveBook(); const v = b.volumes.find(v => v.id === appState.activeVolumeId); const volIndex = b.volumes.findIndex(vol => vol.id === v.id); let prevChaptersTotal = 0; for(let i = 0; i < volIndex; i++) { prevChaptersTotal += b.volumes[i].chapters.length; } const nextChapterNum = prevChaptersTotal + v.chapters.length + 1; const prevChapters = v.chapters.slice(-3).map(c => c.title).join('\n'); const prompt = `规划下一章（第${nextChapterNum}章）。书名《${b.title}》卷《${v.title}》\n卷大纲：${v.outline}\n最近章节：${prevChapters}\n输出JSON：[{"title":"第${nextChapterNum}章 章名","outline":"大纲"}]`; startJsonStream(prompt, document.getElementById('model-select-chapters').value, 'chapter'); }
-        function aiGenerateChapters() { const b = getActiveBook(); const v = b.volumes.find(v=>v.id===appState.activeVolumeId); if(!v.outline || v.outline.length < 5) return alert("❌ 本卷大纲为空！"); const targetCount = parseInt(b.chaptersPerVol) || 20; const currentCount = v.chapters.length; const remaining = targetCount - currentCount; if (remaining <= 0) { if(!confirm(`本卷已达标 (${targetCount}章)，是否继续生成？`)) return; } const genCount = remaining > 0 ? remaining : targetCount; const volIndex = b.volumes.findIndex(vol => vol.id === v.id); let prevChaptersTotal = 0; for(let i = 0; i < volIndex; i++) { prevChaptersTotal += b.volumes[i].chapters.length; } const startChapterNum = prevChaptersTotal + currentCount + 1; const endChapterNum = startChapterNum + genCount - 1; const prompt = `规划${genCount}章。书名《${b.title}》卷《${v.title}》大纲：${v.outline}\n本卷已有${currentCount}章，现在规划第${startChapterNum}章到第${endChapterNum}章，共${genCount}章。\n输出JSON：[{"title":"第${startChapterNum}章 章名","outline":"详细大纲"},{"title":"第${startChapterNum+1}章 章名","outline":"详细大纲"}...]，章节编号必须从${startChapterNum}开始连续递增到${endChapterNum}，每章大纲50-100字包含核心冲突、关键情节、人物互动。`; startJsonStream(prompt, document.getElementById('model-select-chapters').value, 'chapter'); }
-    </script>
+<script src="assets/novel-app.js"></script>
+<script src="assets/novel-tools.js"></script>
 </body>
 </html>
